@@ -49,6 +49,9 @@ h2 .g{background:var(--navy);color:var(--bg);border-radius:6px;padding:0 10px;fo
 .btn{align-self:flex-start;margin-top:auto;display:inline-block;background:var(--navy);color:var(--bg);text-decoration:none;font-weight:700;border-radius:9px;padding:11px 18px}
 .btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .card.green .btn{background:var(--green)}
+.banner{background:#1F3A5F;color:#F7D9A3;display:flex;align-items:center;gap:18px;padding:26px 24px;border-bottom:4px solid var(--amber)}
+.banner .zh{font-family:var(--zh);font-size:64px;line-height:1;color:#E8A33D}
+.banner span:last-child{font-size:20px;font-weight:700}
 .about{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
 .about p{margin:0 0 8px}
 footer{margin-top:34px;padding-top:14px;border-top:1px solid var(--line);text-align:center;font-size:14px;color:var(--muted)}
@@ -65,7 +68,7 @@ footer .zh{font-family:var(--zh)}
     </div>
   </header>
 
-  <h2><span class="g">1</span> Herramientas</h2>
+  <h2><span class="g">1</span> Herramientas · HSK</h2>
   <div class="grid">
 
     <article class="card green">
@@ -97,7 +100,10 @@ footer .zh{font-family:var(--zh)}
         </ol>
         <p class="tip"><b>La voz que mejor suena es la de Microsoft Edge</b> (voces «Natural», como Xiaoxiao).</p>
         <a class="btn" href="lector/">Abrir el lector →</a>
-        <article class="card green">
+      </div>
+    </article>
+
+    <article class="card green">
       <img src="img/tarjetas-hsk.png" alt="Tarjeta de repaso con la palabra 出国, su pinyin y su significado, y el modo duelo para dos alumnos">
       <div class="body">
         <h3>Tarjetas de repaso · HSK 3.0 <span class="zh">词语卡片</span></h3>
@@ -108,17 +114,26 @@ footer .zh{font-family:var(--zh)}
           <li>Toca un número para abrir la tarjeta y pulsa <b>Ver la respuesta</b>. Marca si se ha acertado.</li>
           <li>Para jugar en grupo, elige <b>equipos</b> o el <b>Modo duelo</b> (dos alumnos y gana quien lo sepa antes).</li>
         </ol>
-        <p class="tip">Con <b>Repasar las falladas</b> puedes insistir solo en las palabras que más cuestan.</p>
+        <p class="tip">Con <b>Ver todas las tarjetas</b> los alumnos las ven antes de jugar; el <b>Modo carrusel</b> las pasa de una en una para repasar, y puedes jugar <b>con o sin pinyin</b>.</p>
         <a class="btn" href="tarjetas-hsk/">Abrir las tarjetas →</a>
       </div>
     </article>
 
   </div>
-    </article>
 
+  <h2><span class="g">2</span> Juegos · Descubre China</h2>
+  <div class="grid">
+    <article class="card">
+      <div class="banner"><span class="zh">游戏</span><span>Descubre China 1 y 2</span></div>
+      <div class="body">
+        <h3>Juegos para clase · Descubre China <span class="zh">课堂游戏</span></h3>
+        <p>Tarjetas de repaso, bingos, sopas de letras, talleres de escritura, dados, The Floor y más, preparados para la pizarra digital con el vocabulario de cada unidad de Descubre China 1 y 2.</p>
+        <a class="btn" href="descubre-china/">Ver los juegos →</a>
+      </div>
+    </article>
   </div>
 
-  <h2><span class="g">2</span> Sobre mí</h2>
+  <h2><span class="g">3</span> Sobre mí</h2>
   <div class="about">
     <p>Soy <b>María A. Piernavieja</b> (<span style="font-family:var(--zh)">孙雅颂</span>), profesora y jefa del Departamento de Chino de la <b>Escuela Oficial de Idiomas de Cádiz</b>.</p>
     <p>Creo estos materiales para mis clases y los comparto para que puedan servir a otros profesores y estudiantes de chino. Si te resultan útiles o tienes alguna sugerencia, me encantará saberlo.</p>
