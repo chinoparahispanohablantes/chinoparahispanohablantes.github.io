@@ -1,0 +1,835 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>环游中国 · Chino B1</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&family=Noto+Sans+SC:wght@500;700;900&family=Noto+Serif+SC:wght@900&display=swap">
+<style>
+/* Layout: tablero-recorrido Pekín → Xi'an → Chengdu a la izquierda, panel de turno a la derecha; tarjeta grande superpuesta para la pantalla Smart. Tema único (claro) a propósito: pizarra digital. */
+:root{
+  --navy:#16264a; --navy-2:#24396b; --amber:#e8a33d; --amber-soft:#fbe9c9;
+  --ground:#eef1f6; --paper:#ffffff; --ink:#1b2238; --muted:#5b6478; --line:#d5dbe6;
+  --c-shuo:#e08e1b; --c-wen:#1f8a7e; --c-yan:#c4453a; --c-cai:#6a4ea0; --c-tiao:#2f5fa8; --c-ji:#7d6a3d;
+  --ok:#2f8a4a; --bad:#b33a3a;
+  --f-zh:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  --f-disp:"Noto Serif SC","Songti SC",serif;
+  --f-ui:"Lexend",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-ui);font-size:16px;margin:0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.zh{font-family:var(--f-zh)}
+
+/* barra superior */
+.top{background:var(--navy);color:#fff;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.brand{display:flex;align-items:baseline;gap:12px}
+.brand b{font-family:var(--f-disp);font-size:2rem;letter-spacing:.06em;color:var(--amber)}
+.brand span{font-size:.85rem;opacity:.85}
+.top .sp{flex:1}
+.tbtn{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.4);border-radius:8px;padding:8px 14px;font-size:.9rem}
+.tbtn:hover{border-color:var(--amber);color:var(--amber)}
+.modepill{background:var(--amber);color:var(--navy);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem}
+
+/* principal */
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+@media (max-width:980px){.main{grid-template-columns:minmax(0,1fr)}}
+
+.boardwrap{overflow-x:auto}
+.board{display:grid;grid-template-columns:repeat(8,minmax(78px,1fr));gap:8px;min-width:680px}
+.sq{position:relative;aspect-ratio:1/1;border-radius:10px;background:var(--paper);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .2s}
+.sq .n{position:absolute;top:4px;left:7px;font-size:.72rem;color:rgba(255,255,255,.85);font-variant-numeric:tabular-nums}
+.sq .g{font-family:var(--f-zh);font-weight:900;font-size:clamp(1.4rem,2.6vw,2.2rem);line-height:1;color:#fff}
+.sq .l{font-size:.68rem;color:#fff;opacity:.92;letter-spacing:.03em}
+.sq.t-shuo{background:var(--c-shuo);border-color:var(--c-shuo)}
+.sq.t-wen{background:var(--c-wen);border-color:var(--c-wen)}
+.sq.t-yan{background:var(--c-yan);border-color:var(--c-yan)}
+.sq.t-cai{background:var(--c-cai);border-color:var(--c-cai)}
+.sq.t-tiao{background:var(--c-tiao);border-color:var(--c-tiao)}
+.sq.t-ji{background:repeating-linear-gradient(45deg,var(--c-ji) 0 8px,#8f7b4a 8px 16px);border-color:var(--c-ji)}
+.sq.city{background:var(--navy);border-color:var(--amber);border-width:3px}
+.sq.city .g{color:var(--amber);font-family:var(--f-disp)}
+.sq.city .l{color:#fff}
+.sq.cur{box-shadow:0 0 0 4px var(--amber)}
+.tokens{position:absolute;bottom:5px;left:0;right:0;display:flex;justify-content:center;flex-wrap:wrap;gap:3px;padding-inline:4px}
+.tok{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);font-size:.7rem;font-weight:700;color:#fff;display:grid;place-items:center}
+.tok.active{animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.tok.active{animation:none}.die.roll{animation:none}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+/* panel lateral */
+.side{display:flex;flex-direction:column;gap:16px;min-width:0}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+.box h3{margin:0 0 10px;font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.teams{display:flex;flex-direction:column;gap:6px}
+.team{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;border:2px solid transparent}
+.team.on{border-color:var(--amber);background:var(--amber-soft)}
+.team .dot{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;color:#fff;font-weight:700;font-size:.8rem}
+.team .nm{flex:1;font-family:var(--f-zh);font-weight:700;font-size:1.05rem;min-width:0}
+.team .ps{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem}
+.team .skip{font-size:.7rem;background:var(--c-ji);color:#fff;border-radius:4px;padding:1px 6px}
+.turnline{font-size:1.05rem;margin-bottom:12px}
+.turnline b{font-family:var(--f-zh)}
+.dierow{display:flex;align-items:center;gap:16px}
+.die{width:84px;height:84px;border-radius:16px;background:var(--paper);border:3px solid var(--navy);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:10px;flex:none}
+.die span{width:14px;height:14px;border-radius:50%;background:var(--navy);place-self:center;visibility:hidden}
+.die span.v{visibility:visible}
+.die.roll{animation:shake .6s}
+@keyframes shake{20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+.roll-btn{flex:1;background:var(--amber);color:var(--navy);border:none;border-radius:12px;padding:16px 10px;font-size:1.25rem;font-weight:700}
+.roll-btn small{display:block;font-size:.8rem;font-weight:400}
+.roll-btn:disabled{opacity:.45;cursor:not-allowed}
+.draw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.draw button{border:none;border-radius:8px;color:#fff;padding:10px 4px;font-family:var(--f-zh);font-weight:700;font-size:1.05rem}
+.draw button small{display:block;font-family:var(--f-ui);font-weight:400;font-size:.68rem;opacity:.9}
+.hint{font-size:.8rem;color:var(--muted);margin:8px 0 0}
+
+/* superposiciones */
+.overlay{position:fixed;inset:0;background:rgba(14,22,42,.72);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:20}
+.card{background:var(--paper);border-radius:18px;width:min(980px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column}
+.card-head{display:flex;align-items:center;gap:14px;padding:14px 22px;color:#fff;border-radius:18px 18px 0 0}
+.card-head .big{font-family:var(--f-zh);font-weight:900;font-size:2rem}
+.card-head .sub{font-size:.95rem;opacity:.92}
+.card-head .who{margin-left:auto;font-family:var(--f-zh);font-weight:700;background:rgba(255,255,255,.2);border-radius:999px;padding:4px 14px}
+.card-body{padding:22px 28px;display:flex;flex-direction:column;gap:16px}
+.c-zh{font-family:var(--f-zh);font-weight:700;font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.35;text-wrap:balance;margin:0}
+.c-instr{font-family:var(--f-zh);font-size:1.25rem;color:var(--muted);margin:0}
+.c-q{display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:0;list-style:none}
+.c-q li{font-family:var(--f-zh);font-size:clamp(1.3rem,2.4vw,1.9rem);background:var(--ground);border-radius:10px;padding:8px 16px}
+.c-use{font-family:var(--f-zh);font-size:clamp(1.15rem,2vw,1.55rem);border-left:6px solid var(--amber);padding:6px 14px;background:var(--amber-soft);border-radius:0 8px 8px 0}
+.c-use b{font-family:var(--f-ui);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block}
+.c-es{font-size:1.05rem;color:var(--muted);margin:0}
+.secret{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;border:3px dashed var(--line);border-radius:14px}
+.secret .word{font-family:var(--f-zh);font-weight:900;font-size:clamp(4rem,10vw,7rem);line-height:1.1}
+.secret .no{font-family:var(--f-zh);font-size:1.6rem;color:var(--bad)}
+.secret .no s{margin:0 8px}
+.sol{font-family:var(--f-zh);font-size:1.4rem;color:var(--ok);margin:0;padding-left:1.4em}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.timer{font-variant-numeric:tabular-nums;font-size:2.4rem;font-weight:700;min-width:4.2ch;color:var(--navy)}
+.timer.low{color:var(--bad)}
+.b{border:2px solid var(--navy);background:var(--paper);color:var(--navy);border-radius:10px;padding:10px 16px;font-size:1rem;font-weight:600}
+.b.solid{background:var(--navy);color:#fff}
+.b.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-size:1.15rem}
+.b.bad{background:var(--bad);border-color:var(--bad);color:#fff;font-size:1.15rem}
+.tools .sp{flex:1}
+.steal{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 22px 16px}
+.steal .b{font-family:var(--f-zh)}
+
+/* configuración y guía */
+.panel{background:var(--paper);border-radius:18px;width:min(760px,100%);max-height:100%;overflow:auto;padding:26px 28px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.panel h2{font-family:var(--f-disp);font-size:2.4rem;margin:0;color:var(--navy);letter-spacing:.04em}
+.panel h4{margin:22px 0 8px;color:var(--navy);font-size:1.05rem}
+.panel p,.panel li{line-height:1.55;max-width:68ch}
+.panel .lead{color:var(--muted);margin:6px 0 18px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field > label{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.field select,.field input{font-size:1.05rem;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;font-family:var(--f-zh);background:var(--paper);color:var(--ink)}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.names input{width:100%}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.modes label{border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;gap:8px;align-items:flex-start}
+.modes label:has(input:checked){border-color:var(--amber);background:var(--amber-soft)}
+.modes b{font-family:var(--f-zh)}
+.modes small{display:block;color:var(--muted)}
+.plan{width:100%;border-collapse:collapse;font-size:.95rem}
+.plan td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.plan td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted)}
+.win{text-align:center}
+.win .zh{font-family:var(--f-disp);font-size:clamp(3rem,8vw,5rem);color:var(--amber)}
+</style>
+
+<header class="top">
+  <div class="brand"><b>环游中国</b><span>Chino B1 · Descubre China 2</span></div>
+  <span class="modepill" id="modePill">混合</span>
+  <span class="sp"></span>
+  <button class="tbtn" id="btnGuide">Guía docente</button>
+  <button class="tbtn" id="btnSetup">Nueva partida</button>
+</header>
+
+<main class="main">
+  <section>
+    <div class="boardwrap"><div class="board" id="board"></div></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <aside class="side">
+    <div class="box">
+      <h3>Turno</h3>
+      <div class="turnline">Le toca a <b id="curName">—</b></div>
+      <div class="dierow">
+        <div class="die" id="die"></div>
+        <button class="roll-btn" id="btnRoll">掷骰子<small>Tirar el dado</small></button>
+      </div>
+    </div>
+    <div class="box">
+      <h3>Equipos</h3>
+      <div class="teams" id="teams"></div>
+    </div>
+    <div class="box">
+      <h3>Sacar carta sin tablero</h3>
+      <div class="draw" id="draw"></div>
+      <p class="hint">Para calentamientos o para terminar la clase: saca una carta del tipo que quieras sin mover fichas.</p>
+    </div>
+  </aside>
+</main>
+
+<div class="overlay" id="ov" hidden></div>
+
+<script>
+// ===== BANCO DE TARJETAS · Chino B1 · Descubre China 2 · U1 今天真忙！ / U2 我喜欢下雪天！ =====
+// t: tipo (shuo, wen, yan, cai, tiao, ji) · u: unidad (1, 2; 0 = ambas)
+const CARDS = [
+// ---------- 说一说 · Habla (U1) ----------
+{t:"shuo",u:1,zh:"说说你平时的一天。",q:["你平时几点起床？","几点上课 / 上班？几点放学 / 下班？","晚上几点上床睡觉？"],use:"就 / 才 · 一……就……",es:"Describe tu día normal con horas."},
+{t:"shuo",u:1,zh:"说说你昨天做了什么。",q:["你昨天忙不忙？","你做了什么？","你几点才睡觉？"],use:"了 · 才 · 一……就……",es:"Cuenta tu día de ayer."},
+{t:"shuo",u:1,zh:"你学汉语学得怎么样？",q:["你觉得汉语难不难？","你汉字写得怎么样？","你说汉语说得怎么样？"],use:"V + 得 · 觉得 · 这么",es:"Valora cómo se te da el chino."},
+{t:"shuo",u:1,zh:"说说你上一次迟到。",q:["是什么时候？","你去哪儿迟到了？","你为什么迟到？"],use:"迟到 · 因为 · 才",es:"Habla de la última vez que llegaste tarde."},
+{t:"shuo",u:1,zh:"你常常一边做什么，一边做什么？",q:["吃饭的时候","坐地铁的时候","做饭的时候"],use:"一边……一边……",es:"Cosas que haces a la vez."},
+{t:"shuo",u:1,zh:"小时候，爸爸妈妈让你做什么？不让你做什么？",q:["吃饭","看电视","睡觉"],use:"让 / 不让",es:"Lo que te mandaban o no te dejaban hacer de pequeño/a."},
+{t:"shuo",u:1,zh:"你今天开心吗？累不累？",q:["为什么？","今天你做了什么？","晚上你要做什么？"],use:"开心 · 累 · 因为……",es:"Cómo te sientes hoy y por qué."},
+{t:"shuo",u:1,zh:"说说你的周末。",q:["周末你一般几点起床？","你经常做什么？","有时候做什么？"],use:"一般 · 经常 · 有时候 · 就 / 才",es:"Tu fin de semana típico."},
+{t:"shuo",u:1,zh:"你会做什么？做得怎么样？",q:["唱歌 / 跳舞","做饭","跑步 / 打网球"],use:"V(O)V + 得 + 很好 / 不好",es:"Habla de tus habilidades."},
+{t:"shuo",u:1,zh:"说说让你很生气或者很伤心的一天。",q:["那天怎么了？","你为什么生气 / 伤心？","后来呢？"],use:"生气 · 伤心 · 了 · 因为",es:"Un día en que te enfadaste o te pusiste triste."},
+// ---------- 说一说 · Habla (U2) ----------
+{t:"shuo",u:2,zh:"你最喜欢什么季节？",q:["为什么？","那时候天气怎么样？","你喜欢穿什么？"],use:"春天 · 夏天 · 秋天 · 冬天 · 因为……所以……",es:"Tu estación favorita."},
+{t:"shuo",u:2,zh:"今天天气怎么样？",q:["今天多少度？","冷不冷？风大不大？","你穿了什么？戴了什么？"],use:"气温 · 度 · 穿 / 戴",es:"El tiempo de hoy y tu ropa."},
+{t:"shuo",u:2,zh:"说说你的城市的冬天。",q:["冬天冷吗？下雪吗？","气温多少度？","冬天你穿什么、戴什么？"],use:"穿 · 戴 · 以下",es:"El invierno en tu ciudad."},
+{t:"shuo",u:2,zh:"你去过的最冷或者最热的地方是哪儿？",q:["你什么时候去的？","那里的天气怎么样？","你穿了什么？"],use:"冻死了 · 热 · 气温",es:"El lugar más frío o caluroso donde has estado."},
+{t:"shuo",u:2,zh:"比一比：你的城市和北京的天气。",q:["冬天","夏天","风 / 雨 / 雪"],use:"比 · 没有……那么 · 和……一样 / 差不多",es:"Compara el clima de tu ciudad y el de Pekín."},
+{t:"shuo",u:2,zh:"你下次旅行要去哪儿？",q:["听说那里的天气怎么样？","你要带什么衣服？","如果下雨，你就……"],use:"听说 · 带 · 如果……就……",es:"Tu próximo viaje: tiempo y equipaje."},
+{t:"shuo",u:2,zh:"你喜欢下雨天还是太阳天？",q:["为什么？","下雨的时候你喜欢做什么？","太阳很大的时候呢？"],use:"虽然……但是…… · 因为……",es:"¿Días de lluvia o de sol?"},
+{t:"shuo",u:2,zh:"夏天去海边，你会带什么？",q:["穿什么？","戴什么？","还带什么？"],use:"穿 · 戴 · 带 · 再",es:"Qué llevas a la playa en verano."},
+// ---------- 问一问 · Entrevista (U1) ----------
+{t:"wen",u:1,zh:"问一个同学他 / 她的一天。",q:["起床？","吃晚饭？","睡觉？"],use:"然后告诉大家：他 / 她……就 / 才……",es:"Pregunta a alguien de otro equipo y luego cuéntalo a la clase."},
+{t:"wen",u:1,zh:"问一个同学他 / 她会做什么。",q:["唱歌？","做饭？","开车？"],use:"……得怎么样？ → 他 / 她说……",es:"Pregunta qué sabe hacer y qué tal lo hace."},
+{t:"wen",u:1,zh:"问一个同学学中文的事。",q:["为什么学？","什么最难？","每天复习吗？"],use:"为什么 · 觉得 · 复习",es:"Pregunta por su experiencia aprendiendo chino."},
+{t:"wen",u:1,zh:"问一个同学他 / 她的周末。",q:["一般做什么？","经常运动吗？","上个周末做了什么？"],use:"一般 · 经常 · 了",es:"Pregunta por su fin de semana."},
+{t:"wen",u:1,zh:"问一个同学：你常常一边……一边……？",q:["听音乐？","看新闻？","说话？"],use:"一边……一边……",es:"Pregunta qué cosas hace a la vez."},
+{t:"wen",u:1,zh:"问一个同学以前上学的时候的课。",q:["几门课？","最喜欢哪门？","哪门课最有用？"],use:"门 · 节 · 觉得……有用 / 难 (Paso a Paso 3)",es:"Pregunta por las asignaturas que tenía."},
+{t:"wen",u:1,zh:"问一个同学：你常迟到吗？",q:["上次什么时候？","为什么？","别人说什么？"],use:"迟到 · 你怎么才来？",es:"Pregunta si llega tarde a menudo."},
+{t:"wen",u:1,zh:"问一个同学：你常去图书馆吗？",q:["借什么书？","最近读了什么？","有趣吗？"],use:"借 · 本 · 有趣",es:"Pregunta por la biblioteca y la lectura."},
+// ---------- 问一问 · Entrevista (U2) ----------
+{t:"wen",u:2,zh:"问一个同学他 / 她最喜欢的季节。",q:["哪个季节？","为什么？","那时候常做什么？"],use:"然后告诉大家：他 / 她说……",es:"Pregunta por su estación favorita y luego cuéntalo."},
+{t:"wen",u:2,zh:"问一个同学冬天穿什么。",q:["几件衣服？","戴帽子吗？","戴手套和围巾吗？"],use:"穿 · 戴 · 多穿几件",es:"Pregunta qué ropa se pone en invierno."},
+{t:"wen",u:2,zh:"问一个同学他 / 她家乡的天气。",q:["夏天多少度？","冬天下雪吗？","风大吗？"],use:"气温 · 度 · 以上 / 以下",es:"Pregunta por el clima de su lugar de origen."},
+{t:"wen",u:2,zh:"问一个同学：你见过下雪吗？",q:["在哪儿？","什么时候？","喜欢下雪天吗？"],use:"见过 · 下雪 · 冷",es:"Pregunta si ha visto nevar."},
+{t:"wen",u:2,zh:"问一个同学旅行的时候带什么。",q:["带很多衣服吗？","上次带了什么？","忘了带什么？"],use:"带 · 别忘了带……",es:"Pregunta qué se lleva de viaje."},
+{t:"wen",u:2,zh:"问一个同学：你喜欢热天还是冷天？",q:["为什么？","热天做什么？","冷天做什么？"],use:"比 · 没有……那么",es:"Pregunta si prefiere el calor o el frío."},
+{t:"wen",u:2,zh:"问一个同学今天穿了什么。",q:["为什么穿这个？","今天比昨天冷吗？","明天会下雨吗？"],use:"你为什么穿这么多衣服？ · 会",es:"Pregunta por su ropa de hoy."},
+{t:"wen",u:2,zh:"问一个同学：下雨的时候你喜欢做什么？",q:["在家做什么？","出去吗？","带伞吗？"],use:"如果……就…… · 带",es:"Pregunta qué hace los días de lluvia."},
+// ---------- 演一演 · Role-play (U1) ----------
+{t:"yan",u:1,zh:"放学以后，A 请 B 一起去吃饭。B 不能去。",q:["A：……一起去……吧。","B：对不起，我不能……，因为……","最后：我们下次……"],use:"能 · 因为 · 没关系 · 下次",es:"A invita a B a cenar; B rechaza y da una razón; quedan para otro día."},
+{t:"yan",u:1,zh:"B 迟到了。A 是老师。",q:["A：你怎么才来？","B：不好意思……","理由：堵车 / 表慢了 / 起床晚了"],use:"才 · 不好意思 · 迟到",es:"B llega tarde; A (profesor/a) pide explicaciones."},
+{t:"yan",u:1,zh:"A 没带铅笔和本子，跟 B 借。",q:["A：借给我……用一下，行吗？","B：我现在要用……","B：你跟别的同学借吧。"],use:"借给 · 还给 · ……，行吗？ (Paso a Paso 3)",es:"A pide prestado material; B lo necesita."},
+{t:"yan",u:1,zh:"A 想每天早上六点去跑步，请 B 一起去。",q:["B 觉得太早了。","这么早起床……","你们找一个别的时间。"],use:"这么 · 不可能 · 可以",es:"A propone correr a las seis; B cree que es demasiado pronto; negocian."},
+{t:"yan",u:1,zh:"孩子想看电视。妈妈 / 爸爸不让。",q:["孩子：我想……","妈妈：你做完作业了吗？","妈妈：做完作业以后才可以……"],use:"让 / 不让 · 还没 · V完以后才……",es:"Madre/padre e hijo/a negocian la tele y los deberes."},
+{t:"yan",u:1,zh:"A 给 B 打电话。B 在做别的事。",q:["A：你在做什么？","B：我在……","你们约时间见面。"],use:"在 + V · 一……就……",es:"Llamada: B está ocupado; acaban quedando."},
+{t:"yan",u:1,zh:"明天有考试。A 已经复习完了，B 还没开始。",q:["B：怎么办？","B 请 A 帮忙。","A 给 B 一些建议。"],use:"已经 · 还没 · 复习 · 准备",es:"Antes del examen: uno ha terminado de repasar y el otro no ha empezado."},
+{t:"yan",u:1,zh:"在图书馆：A 想借一本中文故事书。",q:["B 在图书馆工作。","可以借几本？几天？","什么时候还？"],use:"借 · 本 · 还",es:"En la biblioteca: pedir un libro en préstamo."},
+// ---------- 演一演 · Role-play (U2) ----------
+{t:"yan",u:2,zh:"A 下个月来你的城市玩，给 B 打电话。",q:["A：那里天气怎么样？多少度？","A：我要带什么衣服？","B：别忘了带……"],use:"会 · 带 · 最好 · 不用",es:"A visita la ciudad de B y pregunta por el tiempo y la ropa."},
+{t:"yan",u:2,zh:"冬天去西安。A 想穿短裤，B 说不行。",q:["B：不行！西安比……冷。","A：虽然……但是……","B：如果……就……"],use:"比 · 虽然……但是…… · 如果",es:"Como en el diálogo del libro: A quiere ir en pantalón corto a Xi'an."},
+{t:"yan",u:2,zh:"在商店：A 想买冬天的衣服。",q:["大衣？毛衣？围巾？手套？","这件比那件……","多少钱？"],use:"比 · 一样 · 看起来",es:"A compra ropa de invierno; B trabaja en la tienda."},
+{t:"yan",u:2,zh:"A 和 B 决定周末做什么。",q:["听说周末会下雨……","如果下雨，我们就……","如果天气好，……"],use:"听说 · 会 · 如果……就……",es:"Planean el fin de semana según el tiempo."},
+{t:"yan",u:2,zh:"A 刚从北京来：冻死了！",q:["B：路上怎么样？","A：风很大……","B：你应该多穿……"],use:"冻死了 · 多 + V · 应该 / 最好",es:"A llega helado; B le pregunta y le aconseja."},
+{t:"yan",u:2,zh:"A 和 B 准备去海边冲浪。",q:["你们要带什么？","太阳很大……","别忘了带……"],use:"穿 · 戴 · 带 · 再",es:"Preparan la maleta para la playa."},
+{t:"yan",u:2,zh:"A 是天气预报员，B 想知道明天的天气。",q:["A：明天气温……度到……度。","B：会下雨吗？风大吗？","B：那我明天穿……"],use:"会 · 度 · 穿 / 戴",es:"A da el pronóstico; B pregunta y decide qué ponerse."},
+{t:"yan",u:2,zh:"A 冬天想去中国：去北方好还是南方好？",q:["B 比较北方和南方。","北方比南方……","南方没有北方那么……"],use:"比 · 没有……那么 · 差不多",es:"Agencia de viajes: B compara el norte y el sur."},
+// ---------- 猜一猜 · Adivina (U1) ----------
+{t:"cai",u:1,zh:"迟到",no:["晚","到","来"],es:"llegar tarde"},
+{t:"cai",u:1,zh:"图书馆",no:["书","借","看"],es:"biblioteca"},
+{t:"cai",u:1,zh:"日记",no:["写","每天","晚上"],es:"diario"},
+{t:"cai",u:1,zh:"起床",no:["床","早上","睡觉"],es:"levantarse"},
+{t:"cai",u:1,zh:"考试",no:["老师","问题","学生"],es:"examen"},
+{t:"cai",u:1,zh:"作业",no:["老师","学生","写"],es:"deberes"},
+{t:"cai",u:1,zh:"新闻",no:["电视","看","今天"],es:"noticias"},
+{t:"cai",u:1,zh:"同学",no:["学校","朋友","学习"],es:"compañero/a de clase"},
+{t:"cai",u:1,zh:"开心",no:["高兴","快乐","笑"],es:"contento"},
+{t:"cai",u:1,zh:"累",no:["睡觉","工作","忙"],es:"cansado"},
+{t:"cai",u:1,zh:"生气",no:["不高兴","朋友","吵架"],es:"enfadado"},
+{t:"cai",u:1,zh:"复习",no:["考试","学习","再"],es:"repasar"},
+{t:"cai",u:1,zh:"教室",no:["老师","学生","上课"],es:"aula"},
+// ---------- 猜一猜 · Adivina (U2) ----------
+{t:"cai",u:2,zh:"下雪",no:["冬天","白","冷"],es:"nevar"},
+{t:"cai",u:2,zh:"围巾",no:["冬天","冷","戴"],es:"bufanda"},
+{t:"cai",u:2,zh:"手套",no:["手","冷","戴"],es:"guantes"},
+{t:"cai",u:2,zh:"墨镜",no:["太阳","夏天","戴"],es:"gafas de sol"},
+{t:"cai",u:2,zh:"短裤",no:["夏天","热","穿"],es:"pantalón corto"},
+{t:"cai",u:2,zh:"毛衣",no:["冬天","冷","穿"],es:"jersey"},
+{t:"cai",u:2,zh:"冬天",no:["冷","季节","下雪"],es:"invierno"},
+{t:"cai",u:2,zh:"夏天",no:["热","季节","太阳"],es:"verano"},
+{t:"cai",u:2,zh:"大衣",no:["冬天","冷","穿"],es:"abrigo"},
+{t:"cai",u:2,zh:"太阳",no:["夏天","热","天"],es:"sol"},
+{t:"cai",u:2,zh:"帽子",no:["头","戴","冬天"],es:"gorro"},
+{t:"cai",u:2,zh:"雨伞",no:["下雨","带","水"],es:"paraguas"},
+{t:"cai",u:2,zh:"暖和",no:["热","冷","春天"],es:"templado"},
+{t:"cai",u:2,zh:"气温",no:["度","冷","热"],es:"temperatura"},
+// ---------- 挑战 · Reto (U1) ----------
+{t:"tiao",u:1,zh:"就 还是 才？全队一起说句子。",q:["电影七点开始，他六点半到。","他说八点来，九点半来了。","西班牙人一般九点吃晚饭，我五点吃。","我等了他一个小时，他来了。"],sol:["……他六点半就来了。","……他九点半才来。","我五点就吃晚饭了。","……他才来。"],es:"Reformulad cada frase con 就 o 才."},
+{t:"tiao",u:1,zh:"接龙：每人说一句 一……就……",q:["我一回家就……","我一下课就……","我一起床就……"],use:"不能重复！",es:"Cadena: cada miembro dice una frase distinta con 一……就……"},
+{t:"tiao",u:1,zh:"改错！",q:["他跑很快得。","我吃了没早饭。","我昨天八点就起床。"],sol:["他跑得很快。","我没吃早饭。","我昨天八点就起床了。"],es:"Corregid las frases."},
+{t:"tiao",u:1,zh:"改错！",q:["他唱歌得很好。","我们一边吃饭说话。","他一下课，就他回家了。","妈妈让我不看电视。"],sol:["他唱歌唱得很好。","我们一边吃饭一边说话。","他一下课就回家了。","妈妈不让我看电视。"],es:"Corregid las frases."},
+{t:"tiao",u:1,zh:"接龙：我的老师让我们……",q:["每人说一句。","可以说：让 / 不让"],use:"不能重复！",es:"Cadena con 让: lo que el/la profe nos pide o no nos deja hacer."},
+{t:"tiao",u:1,zh:"用“这么……！”反应。",q:["我每天四点起床。","我一天学二十个汉字。","我昨天工作了十四个小时。"],sol:["这么早！你不累吗？","这么多！你学得真快！","这么长时间！你应该休息一下。"],es:"Reaccionad con 这么 + adj. y añadid una pregunta o comentario."},
+{t:"tiao",u:1,zh:"接龙：今天来上课以前，我……了。",q:["每人说一句。","可以用：已经 · 一……就…… · 才"],use:"不能重复！",es:"Cadena: qué habéis hecho hoy antes de venir a clase."},
+{t:"tiao",u:1,zh:"接龙：我……得很好，……得不好。",q:["唱歌 · 跳舞 · 做饭","写汉字 · 说汉语 · 跑步"],use:"V(O)V + 得 + 补语",es:"Cadena: algo que hacéis bien y algo que no."},
+// ---------- 挑战 · Reto (U2) ----------
+{t:"tiao",u:2,zh:"比一比：马德里和北京的冬天。",q:["每人说一句。","气温 · 风 · 雪 · 太阳"],use:"比 · 没有……那么 · 一样",es:"Cadena: comparad el invierno de Madrid y el de Pekín."},
+{t:"tiao",u:2,zh:"穿 还是 戴？",q:["毛衣","帽子","手套","短裤","墨镜","大衣","围巾","T恤"],sol:["穿：毛衣、短裤、大衣、T恤","戴：帽子、手套、墨镜、围巾"],es:"Clasificad las prendas."},
+{t:"tiao",u:2,zh:"改错！",q:["西安比成都很冷。","这里没有那里冷那么。","我穿围巾。","他戴毛衣。"],sol:["西安比成都冷。","这里没有那里那么冷。","我戴围巾。","他穿毛衣。"],es:"Corregid las frases."},
+{t:"tiao",u:2,zh:"虽然……但是……",q:["今天很冷 / 我不想穿大衣","西安冬天很冷 / 很漂亮","下雨了 / 我们想出去"],sol:["虽然今天很冷，但是我不想穿大衣。","虽然西安冬天很冷，但是很漂亮。","虽然下雨了，但是我们想出去。"],es:"Unid las dos ideas."},
+{t:"tiao",u:2,zh:"接龙：如果明天下雪，我就……",q:["每人说一句。","下一个人可以说：如果明天出太阳……"],use:"如果……就…… · 会",es:"Cadena de condicionales."},
+{t:"tiao",u:2,zh:"别忘了带……！",q:["朋友一月去北京。","朋友八月去三亚（海边）。","朋友去伦敦。"],sol:["别忘了带大衣、围巾和手套！","别忘了带墨镜和短裤！","别忘了带伞！"],es:"Dad un consejo a cada amigo."},
+{t:"tiao",u:2,zh:"说什么？",q:["外面零下十度。","雨下得很大。","朋友要出去，外面在下雨。","外面风很大。"],sol:["冻死了！","雨真大！","别忘了带伞！","刮风了！"],es:"Reaccionad con las expresiones de «Vamos a practicar» (p. 28)."},
+{t:"tiao",u:2,zh:"找一找：我和……一样 / 差不多。",q:["每人说一句。","高 · 喜欢的季节 · 衣服 · 看法"],use:"A 和 B 一样 + adj. · 差不多",es:"Buscad cosas en común con alguien del equipo."},
+// ---------- 机会 · Casilla sorpresa (ambas) ----------
+{t:"ji",u:0,zh:"下大雪了！火车停了。",act:"后退两格",es:"¡Gran nevada! El tren se para. Retrocede 2.",fx:{move:-2}},
+{t:"ji",u:0,zh:"今天天气真好！",act:"前进两格",es:"¡Qué buen día! Avanza 2.",fx:{move:2}},
+{t:"ji",u:0,zh:"你迟到了！老师说：“你怎么才来？”",act:"说一个理由，就可以留在这里。说不出来，后退一格。",es:"Da una excusa en chino; si no, retrocede 1.",fx:{task:true,fail:-1}},
+{t:"ji",u:0,zh:"刮大风了！",act:"下一轮你们停一次。",es:"¡Viento fuerte! Pierdes el próximo turno.",fx:{skip:true}},
+{t:"ji",u:0,zh:"你一写完作业就出去玩了！",act:"前进一格",es:"Terminaste los deberes enseguida. Avanza 1.",fx:{move:1}},
+{t:"ji",u:0,zh:"你忘了带伞！",act:"全队说三句关于下雨天的话，说完了前进一格。",es:"Tres frases sobre un día de lluvia: avanza 1.",fx:{task:true,ok:1}},
+{t:"ji",u:0,zh:"朋友请你吃川菜！真开心！",act:"再掷一次。",es:"¡Te invitan a comida de Sichuan! Tira otra vez.",fx:{again:true}},
+{t:"ji",u:0,zh:"你起床起得太晚了！",act:"后退一格",es:"Te levantaste demasiado tarde. Retrocede 1.",fx:{move:-1}},
+{t:"ji",u:2,zh:"冻死了！",act:"全队说出四件冬天的衣服（穿 / 戴），说出来就前进两格。",es:"Decid 4 prendas de invierno con 穿 o 戴: avanzad 2.",fx:{task:true,ok:2}},
+{t:"ji",u:0,zh:"在火车上，你一边看风景一边听音乐。",act:"前进一格",es:"Disfrutas del viaje en tren. Avanza 1.",fx:{move:1}},
+];
+
+// ===== Unidades 3-12 · Descubre China 2 =====
+CARDS.push(
+// ================= U3 新年好！ =================
+{t:"shuo",u:3,zh:"说说你的家。",q:["你家有几间卧室？","客厅旁边是什么？","你最喜欢哪个房间？为什么？"],use:"间 · 旁边 · 对面 · 又……又……",es:"Describe tu casa."},
+{t:"shuo",u:3,zh:"说说你的国家最重要的节日。",q:["是几月几日？","那天你们先做什么，然后做什么？","你觉得这个节日怎么样？"],use:"先……然后…… · 又……又…… · 庆祝",es:"La fiesta más importante de tu país."},
+{t:"shuo",u:3,zh:"中国人怎么过春节？",q:["除夕做什么？","大年初一做什么？","吃什么？"],use:"贴春联 · 挂灯笼 · 包饺子 · 拜年 · 团圆",es:"Explica cómo se celebra el Año Nuevo chino."},
+{t:"shuo",u:3,zh:"说说去年过年的时候你做了什么。",q:["跟谁一起？","先……然后……","热闹吗？"],use:"先……然后…… · 热闹 · 又……又……",es:"Cuenta tu última Nochevieja o Año Nuevo."},
+{t:"shuo",u:3,zh:"现在你的家人正在做什么？",q:["爸爸妈妈 / 孩子","朋友","你的猫 / 狗"],use:"正在……(呢) · 在……",es:"Imagina qué está haciendo ahora tu gente."},
+{t:"wen",u:3,zh:"问一个同学他 / 她的家。",q:["几间卧室？","客厅大不大？","卫生间在哪儿？"],use:"然后告诉大家：他 / 她家……",es:"Pregunta por su casa y luego cuéntalo."},
+{t:"wen",u:3,zh:"问一个同学他 / 她最喜欢的节日。",q:["什么节日？","怎么庆祝？","吃什么？"],use:"庆祝 · 先……然后……",es:"Pregunta por su fiesta favorita."},
+{t:"wen",u:3,zh:"问一个同学：那个时候你在做什么？",q:["昨天晚上八点？","今天早上七点？","上个星期六下午？"],use:"你在做什么呢？ · 我正在……",es:"Pregunta qué estaba haciendo en esos momentos."},
+{t:"wen",u:3,zh:"问一个同学去朋友家做客的事。",q:["带什么？","喝茶还是喝果汁？","朋友的拿手菜是什么？"],use:"做客 · ……还是……？ · 拿手菜",es:"Pregunta por sus visitas a casa de amigos."},
+{t:"wen",u:3,zh:"问一个同学喜欢吃什么水果。",q:["最喜欢什么？","不喜欢什么？","每天吃吗？"],use:"橙子 · 苹果 · 香蕉 · 葡萄 · 西瓜 · 梨",es:"Pregunta por la fruta."},
+{t:"yan",u:3,zh:"春节，B 去 A 家拜年。",q:["A：新年好！请进，请进！","A 给 B 介绍家人。","B：恭喜发财！"],use:"介绍 · 请坐 · 喝茶还是喝果汁？",es:"Visita de Año Nuevo: anfitrión e invitado, como en el diálogo de Wang Yu."},
+{t:"yan",u:3,zh:"A 带 B 参观自己的家。",q:["这是客厅……","旁边是……","对面是……"],use:"间 · 卧室 · 卫生间 · 餐厅 · 旁边 · 对面",es:"A enseña su casa a B; B pregunta y comenta."},
+{t:"yan",u:3,zh:"年夜饭：A 是主人，请 B 吃饭。",q:["A：请吃糖！你想喝什么？","B：这是什么菜？这么香！","A：我敬你一杯！干杯！"],use:"拿手菜 · 糖醋鱼 · 香 · 干杯",es:"Cena de Nochevieja en casa de A."},
+{t:"yan",u:3,zh:"A 给 B 打电话。B 正在准备过年。",q:["A：你在做什么呢？","B：我正在……","B：我们先……然后……"],use:"正在……呢 · 贴春联 · 挂灯笼 · 包饺子",es:"Llamada en plena preparación del Año Nuevo."},
+{t:"yan",u:3,zh:"爷爷 / 奶奶给孙子红包。",q:["孩子：爷爷奶奶，新年好！","爷爷：给你压岁钱。","孩子：祝你们万事如意！"],use:"红包 · 压岁钱 · 万事如意",es:"Felicitaciones y sobres rojos."},
+{t:"cai",u:3,zh:"春节",no:["中国","新年","一月"],es:"Fiesta de la Primavera"},
+{t:"cai",u:3,zh:"红包",no:["钱","红","孩子"],es:"sobre rojo"},
+{t:"cai",u:3,zh:"灯笼",no:["挂","红","晚上"],es:"farolillo"},
+{t:"cai",u:3,zh:"春联",no:["贴","门","字"],es:"coplas de primavera"},
+{t:"cai",u:3,zh:"卧室",no:["睡觉","床","房间"],es:"dormitorio"},
+{t:"cai",u:3,zh:"卫生间",no:["洗手","厕所","房间"],es:"baño"},
+{t:"cai",u:3,zh:"拜年",no:["春节","新年好","朋友家"],es:"hacer una visita de Año Nuevo"},
+{t:"cai",u:3,zh:"除夕",no:["春节","晚上","最后"],es:"Nochevieja china"},
+{t:"cai",u:3,zh:"果汁",no:["喝","水果","橙子"],es:"zumo"},
+{t:"cai",u:3,zh:"热闹",no:["人","很多","节日"],es:"animado, bullicioso"},
+{t:"tiao",u:3,zh:"又……又……：每人说一句。",q:["中国的春节","我的家","妈妈做的菜"],use:"不能重复！",es:"Cadena con 又……又……"},
+{t:"tiao",u:3,zh:"接龙：除夕那天，我们先……然后……",q:["每人说一句。","下一个人从上一个人的“然后”开始。"],use:"先……然后……",es:"Cadena: cada uno continúa la secuencia del anterior."},
+{t:"tiao",u:3,zh:"看看教室：每人说一句，谁正在做什么？",q:["老师……","他 / 她正在……","我们正在……呢"],use:"正在 · 在……呢",es:"Describid lo que está pasando ahora en el aula."},
+{t:"tiao",u:3,zh:"改错！",q:["我们正在吃饭了。","他先去北京，他然后去上海。","她很漂亮又很聪明。","我家有三个卧室。"],sol:["我们正在吃饭（呢）。","他先去北京，然后去上海。","她又漂亮又聪明。","我家有三间卧室。"],es:"Corregid las frases."},
+{t:"tiao",u:3,zh:"说什么？",q:["新年的时候，祝朋友有很多钱。","给孩子钱。","吃饭的时候请大家一起喝。","祝朋友什么都好。"],sol:["恭喜发财！","给你压岁钱。","我敬你一杯！干杯！","万事如意！"],es:"Reaccionad con las expresiones de Año Nuevo (p. 38)."},
+{t:"ji",u:3,zh:"大年初一！你们去朋友家拜年。",act:"全队说“新年好！”，前进两格。",es:"Visita de Año Nuevo: decid 新年好 y avanzad 2.",fx:{move:2}},
+{t:"ji",u:3,zh:"你饺子吃得太多了！",act:"下一轮你们停一次。",es:"Demasiados ravioles: pierdes el próximo turno.",fx:{skip:true}},
+
+// ================= U4 我们怎么去呢？ =================
+{t:"shuo",u:4,zh:"你家离这里远吗？",q:["你怎么来上课？","从你家到这里要多长时间？","路上堵车吗？"],use:"离 · 从……到…… · 大约",es:"Distancia y transporte de casa a clase."},
+{t:"shuo",u:4,zh:"说说你的城市的交通。",q:["地铁方便吗？","出租车贵不贵？","什么时候堵车？"],use:"又……又…… · 比较 · 堵车",es:"El transporte en tu ciudad."},
+{t:"shuo",u:4,zh:"你最喜欢坐什么旅行？",q:["高铁？飞机？开车？","为什么？","有什么不好？"],use:"比 · 又快又方便 · 有时候",es:"Tu medio de transporte favorito para viajar."},
+{t:"shuo",u:4,zh:"说说你上次旅行是怎么去的。",q:["从哪儿到哪儿？","坐什么？","要多长时间？"],use:"从……到…… · ……以后 · 终于",es:"Cómo llegaste a tu último destino."},
+{t:"shuo",u:4,zh:"下课以后你做什么？",q:["回家以后……","吃晚饭的时候……","睡觉以前……"],use:"……以后 · ……的时候",es:"Tu tarde y noche después de clase."},
+{t:"wen",u:4,zh:"问一个同学：你家离这里多远？",q:["多远？","怎么来？","要多长时间？"],use:"离 · 从……到……",es:"Pregunta por la distancia de su casa."},
+{t:"wen",u:4,zh:"问一个同学：你喜欢开车吗？",q:["每天开车吗？","堵车吗？","开车还是坐地铁？"],use:"开车 · 堵车 · 比较",es:"Pregunta por el coche."},
+{t:"wen",u:4,zh:"问一个同学：你坐过高铁吗？",q:["从哪儿到哪儿？","票多少钱？","坐了多长时间？"],use:"高铁 · 票 · 元",es:"Pregunta por su experiencia en tren de alta velocidad."},
+{t:"wen",u:4,zh:"问一个同学：从这里怎么去你最喜欢的饭馆？",q:["往前走？","向左拐还是向右拐？","远不远？"],use:"往前走 · 向右拐 · 离……很近",es:"Pide indicaciones para llegar a su restaurante favorito."},
+{t:"wen",u:4,zh:"问一个同学今天回家以后的计划。",q:["回家以后？","吃饭的时候？","睡觉以前？"],use:"……以后 · ……的时候",es:"Pregunta por sus planes de esta tarde."},
+{t:"yan",u:4,zh:"在西安，A 问路去钟楼。B 是当地人。",q:["A：请问，钟楼怎么走？","B：往前走……米，再向……拐。","A：离这儿远吗？"],use:"往前走 · 向左 / 右拐 · 离 · 多远",es:"Pedir y dar indicaciones en Xi'an."},
+{t:"yan",u:4,zh:"出租车：B 要去宾馆，A 是司机。",q:["B：我去……宾馆。","B：要多长时间？","B：车费多少钱？"],use:"大约 · 堵车 · 车费",es:"Trayecto en taxi."},
+{t:"yan",u:4,zh:"A 说一个地址说得很快，B 听不清楚。",q:["B：我没听清楚。","B：请再说一遍。","B：您是说……？"],use:"你明白吗？ · 我不明白。",es:"Pedir repetición y aclaración (Vamos a practicar, p. 48)."},
+{t:"yan",u:4,zh:"A 和 B 决定怎么去兵马俑。",q:["坐出租车又快又方便……","坐公共汽车比较便宜……","可是火车有时候会晚点……"],use:"比较 · 又……又…… · 虽然……但是……",es:"Negociad cómo ir a los Guerreros de Terracota."},
+{t:"yan",u:4,zh:"朋友第一次来你家，打电话问路。",q:["A：从地铁站到你家怎么走？","B：下车以后……","B：走路大约……分钟。"],use:"从……到…… · ……以后 · 走路",es:"Indicaciones por teléfono."},
+{t:"cai",u:4,zh:"高铁",no:["火车","快","坐"],es:"tren de alta velocidad"},
+{t:"cai",u:4,zh:"宾馆",no:["住","房间","酒店"],es:"hotel"},
+{t:"cai",u:4,zh:"堵车",no:["车","很多","路"],es:"atasco"},
+{t:"cai",u:4,zh:"出租车",no:["车","司机","钱"],es:"taxi"},
+{t:"cai",u:4,zh:"地铁站",no:["地铁","坐","车"],es:"estación de metro"},
+{t:"cai",u:4,zh:"晚点",no:["火车","飞机","晚"],es:"llegar con retraso"},
+{t:"cai",u:4,zh:"机场",no:["飞机","坐","票"],es:"aeropuerto"},
+{t:"cai",u:4,zh:"走路",no:["走","慢","车"],es:"caminar, ir a pie"},
+{t:"cai",u:4,zh:"博物馆",no:["参观","看","古"],es:"museo"},
+{t:"cai",u:4,zh:"开车",no:["车","司机","路"],es:"conducir"},
+{t:"tiao",u:4,zh:"每人说一句：多远？怎么去？",q:["马德里 → 巴塞罗那","你家 → 学校","北京 → 西安"],use:"……离……多远？ · 从……到……坐……要……",es:"Distancias y medios de transporte."},
+{t:"tiao",u:4,zh:"接龙：我每天回家以后……",q:["每人说一句。","也可以说：……的时候"],use:"……以后 · ……的时候",es:"Cadena con 以后 y 的时候."},
+{t:"tiao",u:4,zh:"改错！",q:["离我家到学校很近。","我回家的以后，给妈妈打电话。","我们以后吃晚饭去看电影。","西安离北京多么远？"],sol:["我家离学校很近。","我回家以后，给妈妈打电话。","吃晚饭以后，我们去看电影。","西安离北京多远？"],es:"Corregid las frases."},
+{t:"tiao",u:4,zh:"怎么去机场？全队决定。",q:["出租车：30 分钟，150 元","地铁：50 分钟，7 元","公共汽车：80 分钟，2 元"],use:"比较 · 又……又…… · 虽然……但是……",es:"Elegid el medio y justificadlo."},
+{t:"tiao",u:4,zh:"说什么？",q:["朋友说得太快了。","你没听清楚。","你想知道朋友懂不懂。","你不懂。"],sol:["请再说一遍。","我没听清楚。","你明白吗？","我不明白。"],es:"Estrategias de aclaración (p. 48)."},
+{t:"ji",u:4,zh:"高铁晚点了！",act:"后退一格",es:"El tren llega tarde. Retrocede 1.",fx:{move:-1}},
+{t:"ji",u:4,zh:"坐高铁又快又方便！",act:"前进三格",es:"¡Alta velocidad! Avanza 3.",fx:{move:3}},
+
+// ================= U5 请问您预订房间了吗？ =================
+{t:"shuo",u:5,zh:"说说你住过的最好或者最不好的宾馆。",q:["在哪儿？","房间怎么样？","服务怎么样？"],use:"干净 · 舒服 · 够 / 不够",es:"Tu mejor o peor hotel."},
+{t:"shuo",u:5,zh:"描写你梦想的宾馆房间。",q:["房间里有什么？","有多大？","衣柜在哪儿？"],use:"有 · 上面 / 对面 / 旁边 · 多大",es:"La habitación de hotel de tus sueños."},
+{t:"shuo",u:5,zh:"旅行的时候你带什么日用品？",q:["牙刷、牙膏？","毛巾？","宾馆里有什么免费的？"],use:"日用品 · 免费 · 另外",es:"Tu neceser de viaje."},
+{t:"shuo",u:5,zh:"你的房间有多大？",q:["长多少米？宽多少米？","房间里有什么？","你觉得够大吗？"],use:"多大 / 多长 / 多宽 · 够",es:"Describe tu habitación con medidas."},
+{t:"shuo",u:5,zh:"今天你已经做完了什么？还没做完什么？",q:["作业？","工作？","家务？"],use:"V完了 · V好了 · 还没……",es:"Lo que ya has terminado hoy y lo que no."},
+{t:"wen",u:5,zh:"问一个同学上次住宾馆的事。",q:["在哪儿？","预订了吗？","房间干净吗？"],use:"预订 · 干净 · 舒服",es:"Pregunta por su última estancia en un hotel."},
+{t:"wen",u:5,zh:"问一个同学他 / 她的房间。",q:["多长？","多宽？","里面有什么？"],use:"(有)多大 / 长 / 宽？",es:"Pregunta por las medidas de su habitación."},
+{t:"wen",u:5,zh:"问一个同学：你的时间够用吗？",q:["工作的时间？","睡觉的时间？","学中文的时间？"],use:"够 / 不够",es:"Pregunta si le llega el tiempo."},
+{t:"wen",u:5,zh:"问一个同学：你……到了吗？",q:["找到好工作 / 好饭馆了吗？","买到便宜的机票了吗？","看懂中文电影了吗？"],use:"找到 · 买到 · 看懂",es:"Preguntas con complementos de resultado."},
+{t:"wen",u:5,zh:"问一个同学：你喜欢住宾馆还是住朋友家？",q:["为什么？","哪个更方便？","哪个更舒服？"],use:"比较 · 舒服 · 方便",es:"Pregunta qué alojamiento prefiere."},
+{t:"yan",u:5,zh:"办理入住：A 是服务员，B 是客人。",q:["A：欢迎光临！您预订房间了吗？","A：请给我看一下您的护照。","A：请填一下登记卡。"],use:"预订 · 办理 · 护照 · 房卡 · 密码",es:"Registro en el hotel."},
+{t:"yan",u:5,zh:"B 打电话预订房间。",q:["B：有空房吗？","B：含早餐吗？","B：多少钱一天？"],use:"单人间 · 标准间 · 有空房吗？",es:"Reservar por teléfono."},
+{t:"yan",u:5,zh:"房间有问题：B 给前台打电话。",q:["被子不够……","毛巾不干净……","上不了网……"],use:"够 · 干净 · 上网 · 密码",es:"Quejarse de la habitación."},
+{t:"yan",u:5,zh:"退房：B 要退房，A 是服务员。",q:["B：我要退房。","B：可以刷卡吗？","A：您住得怎么样？"],use:"退房 · 刷卡 · 舒服",es:"Dejar el hotel."},
+{t:"yan",u:5,zh:"两个朋友决定住哪个宾馆。",q:["这个宾馆在市中心，交通方便……","那个房间比较大……","我们住……吧。"],use:"比 · 又……又…… · 虽然……但是……",es:"Comparar dos hoteles y decidir."},
+{t:"cai",u:5,zh:"护照",no:["飞机","国家","证"],es:"pasaporte"},
+{t:"cai",u:5,zh:"牙刷",no:["牙","早上","洗"],es:"cepillo de dientes"},
+{t:"cai",u:5,zh:"毛巾",no:["洗","水","干"],es:"toalla"},
+{t:"cai",u:5,zh:"衣柜",no:["衣服","房间","放"],es:"armario"},
+{t:"cai",u:5,zh:"被子",no:["床","睡觉","冷"],es:"edredón"},
+{t:"cai",u:5,zh:"沙发",no:["坐","客厅","舒服"],es:"sofá"},
+{t:"cai",u:5,zh:"服务员",no:["宾馆","饭馆","工作"],es:"recepcionista, camarero"},
+{t:"cai",u:5,zh:"密码",no:["上网","号码","Wi-Fi"],es:"contraseña"},
+{t:"cai",u:5,zh:"预订",no:["房间","电话","以前"],es:"reservar"},
+{t:"cai",u:5,zh:"梳子",no:["头发","早上","用"],es:"peine"},
+{t:"tiao",u:5,zh:"接龙：今天我已经……了。",q:["每人说一句。","用：完 · 好 · 到 · 懂 · 对"],use:"不能重复！",es:"Cadena con complementos de resultado."},
+{t:"tiao",u:5,zh:"够还是不够？",q:["我们五个人，点了两个菜。","他每天只睡五个小时。","一张单人床，我们两个人。"],sol:["菜不够！","他睡觉的时间不够。","床不够大。"],es:"Reaccionad con 够 / 不够."},
+{t:"tiao",u:5,zh:"猜一猜：这个教室有多大？",q:["长多少米？","宽多少米？","门有多高？"],use:"(有)多大 / 长 / 宽 / 高 · 大约",es:"Estimad las medidas; gana el equipo que más se acerque."},
+{t:"tiao",u:5,zh:"改错！",q:["我写了完作业。","他找不了他的手机。","我们点的菜够吗不够？","这个房间多大有？"],sol:["我写完作业了。","他找不到他的手机。","我们点的菜够不够？","这个房间（有）多大？"],es:"Corregid las frases."},
+{t:"tiao",u:5,zh:"接龙：我们的教室里有……",q:["每人说一句。","……上面有……","……旁边有……"],use:"有 · 上面 · 旁边 · 对面",es:"Cadena: qué hay y dónde."},
+{t:"ji",u:5,zh:"宾馆给了你们一个更好的房间！",act:"前进两格",es:"¡Os mejoran la habitación! Avanza 2.",fx:{move:2}},
+{t:"ji",u:5,zh:"你找不到房卡了！",act:"后退一格",es:"No encuentras la tarjeta. Retrocede 1.",fx:{move:-1}},
+
+// ================= U6 禁止拍照！ =================
+{t:"shuo",u:6,zh:"介绍一个你喜欢的博物馆。",q:["在哪儿？","有什么文物？","门票多少钱？"],use:"有 · 是……的 · 文物",es:"Presenta un museo que te guste."},
+{t:"shuo",u:6,zh:"介绍你的城市一个有名的历史地方。",q:["在哪儿？","有多少年的历史？","为什么有名？"],use:"有……年的历史 · 被称为 · 得名",es:"Un lugar histórico de tu ciudad."},
+{t:"shuo",u:6,zh:"你是什么时候、怎么开始学中文的？",q:["什么时候？","在哪儿？","为什么？"],use:"是……的",es:"Cuándo y cómo empezaste con el chino."},
+{t:"shuo",u:6,zh:"说说你最有意思的一次旅行。",q:["是什么时候去的？","是跟谁去的？","是怎么去的？"],use:"是……的",es:"Tu viaje más interesante."},
+{t:"shuo",u:6,zh:"博物馆里有什么规定？",q:["不能做什么？","可以做什么？","你觉得这些规定怎么样？"],use:"禁止 · 不得入内 · 安静",es:"Las normas de un museo."},
+{t:"wen",u:6,zh:"问一个同学：是……的？",q:["是在哪儿出生的？","是什么时候来这个城市的？","是怎么认识最好的朋友的？"],use:"是……的",es:"Preguntas sobre detalles del pasado."},
+{t:"wen",u:6,zh:"问一个同学他 / 她最喜欢的博物馆。",q:["哪个？","什么时候去的？","看到了什么？"],use:"是……的 · 文物",es:"Pregunta por su museo favorito."},
+{t:"wen",u:6,zh:"问一个同学：你的东西被……过吗？",q:["被人拿走过吗？","被孩子 / 狗……过吗？","后来呢？"],use:"被",es:"Pregunta si le han quitado o roto algo alguna vez."},
+{t:"wen",u:6,zh:"问一个同学他 / 她家里的样子。",q:["墙上挂着什么？","桌子上放着什么？","门口贴着什么？"],use:"V + 着",es:"Pregunta qué hay en su casa."},
+{t:"wen",u:6,zh:"问一个同学中国的历史。",q:["知道哪个朝代？","汉朝还是唐朝？","你喜欢哪个？为什么？"],use:"朝代 · 汉族 · 唐人街",es:"Pregunta qué sabe de las dinastías chinas."},
+{t:"yan",u:6,zh:"在售票处：B 要买票，A 是售票员。",q:["B：……张票。","A：可以给我看看学生证吗？","B：几点开门？出口在哪儿？"],use:"售票员 · 学生证 · 一共",es:"Comprar entradas en un museo."},
+{t:"yan",u:6,zh:"在博物馆：A 拍照，B 是导游。",q:["B：嘘……请安静。","B：指示牌上写着……","A：对不起，我没有看到。"],use:"禁止拍照 · 写着 · 安静",es:"El guía llama la atención a un visitante."},
+{t:"yan",u:6,zh:"A 是导游，介绍兵马俑；B 问问题。",q:["兵马俑是什么时候被发现的？","是谁发现的？","有多高？"],use:"被 · 是……的 · 当时",es:"Visita guiada a los Guerreros de Terracota."},
+{t:"yan",u:6,zh:"B 的护照不见了。A 在失物招领工作。",q:["B：我的护照被人拿走了！","A：您是什么时候发现的？","A：是在哪儿……的？"],use:"被 · 是……的 · 失物招领",es:"En Objetos Perdidos."},
+{t:"yan",u:6,zh:"B 来你家做客。A 告诉他你家的规定。",q:["进门……","不得……","可以……"],use:"禁止 · 吸烟 · 宠物 · 饮食",es:"Explica las normas de tu casa."},
+{t:"cai",u:6,zh:"兵马俑",no:["西安","农民","发现"],es:"Guerreros de Terracota"},
+{t:"cai",u:6,zh:"导游",no:["旅游","介绍","带"],es:"guía"},
+{t:"cai",u:6,zh:"售票员",no:["票","卖","工作"],es:"taquillero/a"},
+{t:"cai",u:6,zh:"入口处",no:["进","门","出口"],es:"entrada"},
+{t:"cai",u:6,zh:"文物",no:["博物馆","古","很多年"],es:"reliquia cultural"},
+{t:"cai",u:6,zh:"汉语",no:["中国","说","语言"],es:"chino (idioma)"},
+{t:"cai",u:6,zh:"宠物",no:["狗","猫","家"],es:"mascota"},
+{t:"cai",u:6,zh:"安静",no:["说话","小声","吵"],es:"tranquilo, en silencio"},
+{t:"cai",u:6,zh:"指示牌",no:["写","看","禁止"],es:"cartel, señal"},
+{t:"cai",u:6,zh:"农民",no:["地","工作","菜"],es:"campesino/a"},
+{t:"tiao",u:6,zh:"用“被”说。",q:["他拿走了我的护照。","弟弟吃了我的饺子。","当地的农民发现了兵马俑。"],sol:["我的护照被他拿走了。","我的饺子被弟弟吃了。","兵马俑被当地的农民发现了。"],es:"Pasad las frases a pasiva con 被."},
+{t:"tiao",u:6,zh:"看看教室：每人说一句。",q:["墙上挂着……","桌子上放着……","老师穿着……"],use:"V + 着",es:"Describid el aula con 着."},
+{t:"tiao",u:6,zh:"问一问：下面划线的部分。",q:["我在图书馆看到了他。（在图书馆）","我是坐高铁来的。（坐高铁）","他是跟妈妈一起去的。（跟妈妈）"],sol:["你是在哪儿看到他的？","你是怎么来的？","他是跟谁一起去的？"],es:"Formad preguntas con 是……的."},
+{t:"tiao",u:6,zh:"为我们的教室写三个指示牌。",q:["禁止……","不得……","请……"],use:"全队一起说出来。",es:"Inventad tres normas para el aula."},
+{t:"tiao",u:6,zh:"说什么？",q:["你想知道博物馆几点开。","你想买票。","你想出去。","你看不懂中文。"],sol:["几点开门？","门票多少钱一张？","出口在哪儿？","有西班牙文的简介吗？"],es:"Expresiones para visitas turísticas (p. 72)."},
+{t:"ji",u:6,zh:"你在博物馆拍照了！导游很生气。",act:"后退两格",es:"Has hecho fotos donde no se puede. Retrocede 2.",fx:{move:-2}},
+{t:"ji",u:6,zh:"你发现了一个古代文物！",act:"前进两格",es:"¡Has descubierto una reliquia! Avanza 2.",fx:{move:2}},
+
+// ================= U7 川菜又麻又辣 =================
+{t:"shuo",u:7,zh:"你喜欢什么味道的菜？",q:["酸、甜、辣、咸还是麻？","最喜欢哪个菜？","不喜欢吃什么？"],use:"又……又…… · 辣的 / 甜的",es:"Tus sabores favoritos."},
+{t:"shuo",u:7,zh:"介绍你的国家的一个菜。",q:["叫什么？","是什么味道的？","原料是什么？"],use:"原料 · 又……又…… · 的",es:"Presenta un plato de tu país."},
+{t:"shuo",u:7,zh:"你会做什么菜？怎么做？",q:["原料？","先……再……","最后……"],use:"把 · 先……然后…… · 最后",es:"Explica una receta."},
+{t:"shuo",u:7,zh:"你吃过中国菜吗？",q:["吃过什么？","川菜、广东菜还是上海菜？","觉得怎么样？"],use:"清淡 · 辣 · 甜 · 又……又……",es:"Tu experiencia con la comida china."},
+{t:"shuo",u:7,zh:"说说你的早饭、午饭和晚饭。",q:["喝什么？","吃什么？","跟谁一起？"],use:"咖啡 · 牛奶 · 果汁 · 一碗 / 一杯",es:"Tus comidas del día."},
+{t:"wen",u:7,zh:"问一个同学：你喜欢吃辣的吗？",q:["辣的？","甜的？","咸的？"],use:"……的",es:"Pregunta por sabores."},
+{t:"wen",u:7,zh:"问一个同学：你家谁做饭？",q:["谁做饭？","拿手菜是什么？","你会做吗？"],use:"拿手菜 · 做法",es:"Pregunta quién cocina en su casa."},
+{t:"wen",u:7,zh:"问一个同学：在饭馆你一般点什么？",q:["喝什么？","吃什么？","吃不完的时候打包吗？"],use:"点菜 · 打包",es:"Pregunta qué pide en un restaurante."},
+{t:"wen",u:7,zh:"问一个同学：你叫过外卖吗？",q:["常常叫吗？","叫什么？","好吃吗？"],use:"叫外卖",es:"Pregunta por la comida a domicilio."},
+{t:"wen",u:7,zh:"问一个同学：你吃素吗？",q:["吃素吗？","不吃什么？","为什么？"],use:"吃素 · 清淡",es:"Pregunta por su dieta."},
+{t:"yan",u:7,zh:"在饭馆点菜：A 是服务员，B 是客人。",q:["A：请问几位？想喝什么？","B：来一个……，不要太辣。","A：还要别的吗？"],use:"菜单 · 一瓶 · 一杯 · 一碗 · 筷子",es:"Pedir en un restaurante."},
+{t:"yan",u:7,zh:"吃完了：B 叫服务员。",q:["B：服务员！买单。","B：这个菜没吃完，可以打包吗？","B：可以刷卡吗？"],use:"买单 / 结账 · 打包",es:"Pagar y pedir para llevar."},
+{t:"yan",u:7,zh:"A 教 B 做麻婆豆腐。",q:["A：先把……切成……","A：然后把……放在锅里……","A：最后加……"],use:"把 · 先……然后…… · 最后",es:"Clase de cocina con 把."},
+{t:"yan",u:7,zh:"A 请 B 吃饭，可是 B 吃素。",q:["B：不好意思，我吃素。","A：那我们点……吧。","B：这个菜里有肉吗？"],use:"吃素 · 清淡 · ……的",es:"Elegir platos para alguien vegetariano."},
+{t:"yan",u:7,zh:"A 打电话叫外卖。B 是饭馆的人。",q:["A：我想叫外卖。","B：您要什么？","B：送到哪儿？"],use:"外卖 · 一碗 · 米饭",es:"Pedir comida a domicilio."},
+{t:"cai",u:7,zh:"筷子",no:["吃饭","中国","两"],es:"palillos"},
+{t:"cai",u:7,zh:"菜单",no:["饭馆","点菜","看"],es:"menú, carta"},
+{t:"cai",u:7,zh:"麻婆豆腐",no:["川菜","辣","四川"],es:"tofu mapo"},
+{t:"cai",u:7,zh:"辣",no:["川菜","四川","红"],es:"picante"},
+{t:"cai",u:7,zh:"甜",no:["糖","蛋糕","巧克力"],es:"dulce"},
+{t:"cai",u:7,zh:"锅",no:["做饭","厨房","放"],es:"wok, olla"},
+{t:"cai",u:7,zh:"鸡蛋",no:["鸡","早饭","白"],es:"huevo"},
+{t:"cai",u:7,zh:"米饭",no:["碗","吃","白"],es:"arroz"},
+{t:"cai",u:7,zh:"汤",no:["喝","碗","水"],es:"sopa"},
+{t:"cai",u:7,zh:"咖啡",no:["喝","早上","黑"],es:"café"},
+{t:"tiao",u:7,zh:"用“把”说。",q:["豆腐 / 切","油 / 放","书 / 放","门 / 关"],sol:["把豆腐切成小块。","把油放在锅里。","把书放在桌子上。","把门关上。"],es:"Formad órdenes con 把."},
+{t:"tiao",u:7,zh:"你们说，别的队做！",q:["给另一个队三个命令。","请……","把……"],use:"请 · 把 · ……吧",es:"Dad tres órdenes a otro equipo; ellos las ejecutan."},
+{t:"tiao",u:7,zh:"接龙：我喜欢……的，不喜欢……的。",q:["每人说一句。","辣的 · 甜的 · 红色的 · 新的……"],use:"……的",es:"Cadena con 的 sustantivado."},
+{t:"tiao",u:7,zh:"改错！",q:["我把吃了饭。","请你把书。","他把豆腐切。","我喜欢红色的，她喜欢的黑色。"],sol:["我吃了饭。","请你把书给我。","他把豆腐切成小块。","她喜欢黑色的。"],es:"Corregid las frases."},
+{t:"tiao",u:7,zh:"说什么？",q:["你想付钱。","你想把菜带回家。","你不想出去吃饭。","你不吃肉。"],sol:["服务员，买单！","可以打包吗？","我叫外卖吧。","我吃素。"],es:"Expresiones de restaurante (p. 82)."},
+{t:"ji",u:7,zh:"菜太辣了！你喝了很多水。",act:"下一轮你们停一次。",es:"¡Demasiado picante! Pierdes el próximo turno.",fx:{skip:true}},
+{t:"ji",u:7,zh:"饭馆请你们免费吃饭！",act:"前进两格",es:"¡Comida gratis! Avanza 2.",fx:{move:2}},
+
+// ================= U8 可以便宜一点儿吗？ =================
+{t:"shuo",u:8,zh:"你喜欢在哪儿买东西？",q:["商店？","网上？","市场？"],use:"越来越 · 又……又…… · 比较",es:"Dónde te gusta comprar."},
+{t:"shuo",u:8,zh:"说说你最近买的东西。",q:["买了什么？","多少钱？","你讲价了吗？"],use:"讲价 · 打折 · 便宜一点儿",es:"Tu última compra."},
+{t:"shuo",u:8,zh:"去中国旅行，你会买什么纪念品？",q:["给谁买？","茶具、唐装还是……？","怎么带回来？"],use:"纪念品 · 邮寄 · 行李",es:"Recuerdos de China."},
+{t:"shuo",u:8,zh:"什么东西越……越……？",q:["学中文","吃中国菜","天气 / 东西的价钱"],use:"越……越…… · 越来越……",es:"Habla de cosas que aumentan."},
+{t:"shuo",u:8,zh:"你会讲价吗？",q:["在哪儿讲价？","怎么说？","你觉得讲价好不好？"],use:"讲价 · 便宜一点儿 · 打折",es:"Tu experiencia regateando."},
+{t:"wen",u:8,zh:"问一个同学最近买了什么。",q:["什么？","多少钱？","贵不贵？"],use:"然后告诉大家",es:"Pregunta por su última compra."},
+{t:"wen",u:8,zh:"问一个同学：你喜欢讲价吗？",q:["在哪儿？","打几折？","成功了吗？"],use:"讲价 · 打折",es:"Pregunta si regatea."},
+{t:"wen",u:8,zh:"问一个同学：你给朋友寄过东西吗？",q:["寄了什么？","平邮还是 EMS？","多长时间到？"],use:"寄 · 平邮 · 包裹",es:"Pregunta por envíos."},
+{t:"wen",u:8,zh:"问一个同学：你家有中国的东西吗？",q:["茶具？唐装？","是在哪儿买的？","多少钱？"],use:"是……的 · 纪念品",es:"Pregunta por objetos chinos en su casa."},
+{t:"wen",u:8,zh:"问一个同学：……完了吗？",q:["今天的作业写完了吗？","这个月的钱用完了吗？","冰箱里的东西吃光了吗？"],use:"V完 · V光",es:"Preguntas con pasiva nocional."},
+{t:"yan",u:8,zh:"在市场讲价：A 卖熊猫玩具，B 想买。",q:["B：这个怎么卖？","B：太贵了！可以便宜一点儿吗？","A：好吧，……块卖给你。"],use:"讲价 · 便宜一点儿 · 怎么样",es:"Regatear en el mercado."},
+{t:"yan",u:8,zh:"在服装店：B 想试唐装。",q:["B：我可以试一试吗？","A：颜色很好看，很有中国味道。","B：穿着很舒服……"],use:"试一试 · 看看 · 真丝 · 样子",es:"Probarse ropa."},
+{t:"yan",u:8,zh:"在邮局：B 想寄包裹到西班牙。",q:["B：我想寄这个包裹。","B：平邮多长时间？EMS 呢？","A：一共……元。"],use:"寄 · 重量 · 千克 · 填表",es:"Enviar un paquete."},
+{t:"yan",u:8,zh:"在商店：B 问有没有优惠。",q:["B：有优惠吗？","A：打七折 / 买一送一。","B：可以打折吗？"],use:"Vamos a practicar, p. 92",es:"Ofertas y descuentos."},
+{t:"yan",u:8,zh:"A 和 B 给朋友选礼物。",q:["我们给……买什么？","茶具还是围巾？","她一定会喜欢……"],use:"一定 · 其中 · 纪念品",es:"Elegir un regalo entre dos."},
+{t:"cai",u:8,zh:"纪念品",no:["旅游","买","回家"],es:"recuerdo"},
+{t:"cai",u:8,zh:"茶具",no:["茶","喝","杯"],es:"juego de té"},
+{t:"cai",u:8,zh:"唐装",no:["衣服","中国","穿"],es:"traje tradicional chino"},
+{t:"cai",u:8,zh:"邮局",no:["寄","信","明信片"],es:"oficina de correos"},
+{t:"cai",u:8,zh:"讲价",no:["便宜","买","贵"],es:"regatear"},
+{t:"cai",u:8,zh:"行李",no:["旅行","带","箱子"],es:"equipaje"},
+{t:"cai",u:8,zh:"手表",no:["时间","戴","几点"],es:"reloj de pulsera"},
+{t:"cai",u:8,zh:"钱包",no:["钱","放","买东西"],es:"cartera"},
+{t:"cai",u:8,zh:"玩具",no:["孩子","玩","熊猫"],es:"juguete"},
+{t:"cai",u:8,zh:"普通话",no:["中国","说","汉语"],es:"putonghua, chino estándar"},
+{t:"tiao",u:8,zh:"越……越……",q:["汉语 / 学 / 有意思","她 / 跑 / 快","中国菜 / 吃 / 想吃","东西 / 来 / 贵"],sol:["汉语越学越有意思。","她越跑越快。","中国菜越吃越想吃。","东西越来越贵。"],es:"Formad frases con 越……越……"},
+{t:"tiao",u:8,zh:"说得客气一点儿！",q:["我看你的书，可以吗？","你尝我做的饺子。","我们打网球，怎么样？","你试这件衣服。"],sol:["我看看你的书，可以吗？","你尝尝我做的饺子。","我们打打网球，怎么样？","你试一试这件衣服。"],es:"Suavizad con verbos duplicados."},
+{t:"tiao",u:8,zh:"怎么说？",q:["¥3.50 / 500 克","20% de descuento","Compras uno y te dan otro","¿Tiene alguna oferta?"],sol:["三块五一斤","打八折","买一送一","有优惠吗？"],es:"Precios y ofertas en chino."},
+{t:"tiao",u:8,zh:"改错！",q:["作业被写完了。","表被填了完。","钱用光没了。","天气越来越冷越。"],sol:["作业写完了。","表填完了。","钱用光了。","天气越来越冷。"],es:"Corregid las frases."},
+{t:"tiao",u:8,zh:"卖东西！",q:["每人拿出包里的一个东西。","用汉语把它“卖”给大家。","这是…… · 很便宜 · ……块钱"],use:"别的队可以讲价！",es:"Cada uno «vende» un objeto; los otros equipos regatean."},
+{t:"ji",u:8,zh:"买一送一！",act:"前进两格",es:"¡Dos por uno! Avanza 2.",fx:{move:2}},
+{t:"ji",u:8,zh:"你的行李太多了！",act:"后退一格",es:"Demasiado equipaje. Retrocede 1.",fx:{move:-1}},
+
+// ================= U9 这里的景色美极了！ =================
+{t:"shuo",u:9,zh:"介绍一个你去过的很美的地方。",q:["在哪儿？","有什么？山、湖、瀑布……","你觉得怎么样？"],use:"美极了 · 特别 · 像一幅画",es:"Un lugar precioso que conozcas."},
+{t:"shuo",u:9,zh:"你喜欢城市还是自然？",q:["为什么？","城市里有什么好？","自然里有什么好？"],use:"除了……以外，还…… · 安静",es:"¿Ciudad o naturaleza?"},
+{t:"shuo",u:9,zh:"你的城市除了……以外，还有什么好玩的地方？",q:["博物馆？","公园？","山水？"],use:"除了……以外，还……",es:"Lugares para visitar en tu ciudad."},
+{t:"shuo",u:9,zh:"你的一天：睡觉、工作、学习各占百分之几？",q:["睡觉","工作 / 学习","玩"],use:"占 · 百分之……",es:"Reparte tu día en porcentajes."},
+{t:"shuo",u:9,zh:"你最喜欢的动物是什么？",q:["在哪儿可以看到？","是保护动物吗？","为什么喜欢？"],use:"保护 · 熊猫 · 森林",es:"Tu animal favorito."},
+{t:"wen",u:9,zh:"问一个同学：你去过自然保护区吗？",q:["哪儿？","看到了什么？","是怎么去的？"],use:"保护区 · 看到",es:"Pregunta por espacios naturales."},
+{t:"wen",u:9,zh:"问一个同学：你喜欢照相吗？",q:["拍什么？","最好的照片是在哪儿拍的？","用手机还是相机？"],use:"照相 · 拍照",es:"Pregunta por la fotografía."},
+{t:"wen",u:9,zh:"问一个同学：你喜欢海滩还是山？",q:["为什么？","常去吗？","最近一次是什么时候？"],use:"海滩 · 山 · 风景",es:"¿Playa o montaña?"},
+{t:"wen",u:9,zh:"问一个同学：除了中文以外，你还学过什么？",q:["什么语言？","难不难？","还想学什么？"],use:"除了……以外，还……",es:"Pregunta qué más ha estudiado."},
+{t:"wen",u:9,zh:"问一个同学：你……到过……吗？",q:["看到过熊猫吗？","在城市里听到过鸟叫吗？","买到过很便宜的机票吗？"],use:"V + 到",es:"Preguntas con 到 de resultado."},
+{t:"yan",u:9,zh:"A 是导游，B 是游客。",q:["B：行程是怎么安排的？","B：在这里待多久？","B：几点在哪儿集合？"],use:"Vamos a practicar, p. 106",es:"El turista pregunta al guía."},
+{t:"yan",u:9,zh:"B 请 A 给他照相。",q:["B：可以给我们照张相吗？","A：一、二、三，笑一笑！","B：你看，照得怎么样？"],use:"照相 · 不错 · 美极了",es:"Pedir que te hagan una foto."},
+{t:"yan",u:9,zh:"两个朋友决定去卧龙还是九寨沟。",q:["卧龙有……","九寨沟除了……以外，还有……","交通……"],use:"除了……以外，还…… · 比",es:"Elegir destino comparando dos folletos."},
+{t:"yan",u:9,zh:"在旅行社：A 想去一个自然的地方玩，B 介绍。",q:["B：这里的风景……","B：交通……","A：有什么特产？"],use:"位于 · 风景 · 特产",es:"En la agencia de viajes."},
+{t:"yan",u:9,zh:"B 问路去瀑布。A 是当地人。",q:["B：还有多远？","B：要走多长时间？","B：可以自由活动吗？"],use:"还有多远？ · 离",es:"Senderismo: preguntar a un lugareño."},
+{t:"cai",u:9,zh:"熊猫",no:["黑白","动物","四川"],es:"panda"},
+{t:"cai",u:9,zh:"瀑布",no:["水","高","山"],es:"cascada"},
+{t:"cai",u:9,zh:"湖",no:["水","大","鱼"],es:"lago"},
+{t:"cai",u:9,zh:"森林",no:["树","很多","动物"],es:"bosque"},
+{t:"cai",u:9,zh:"风景",no:["美","看","地方"],es:"paisaje"},
+{t:"cai",u:9,zh:"照相",no:["照片","相机","手机"],es:"hacer fotos"},
+{t:"cai",u:9,zh:"海滩",no:["海","水","夏天"],es:"playa"},
+{t:"cai",u:9,zh:"鸟",no:["飞","树","小"],es:"pájaro"},
+{t:"cai",u:9,zh:"植物",no:["花","树","绿"],es:"planta"},
+{t:"cai",u:9,zh:"山",no:["高","石头","上去"],es:"montaña"},
+{t:"tiao",u:9,zh:"调查：我们的教室里……占百分之几？",q:["戴眼镜的人","喜欢吃辣的人","去过中国的人"],use:"占 · 百分之……",es:"Contad y decid los porcentajes."},
+{t:"tiao",u:9,zh:"接龙：除了……以外，我还……",q:["每人说一句。","中文 · 运动 · 旅行 · 吃的"],use:"除了……以外，还……",es:"Cadena con 除了……以外，还……"},
+{t:"tiao",u:9,zh:"一分钟：说出那里的五样东西！",q:["九寨沟","海边","森林"],use:"有 · 除了……以外，还有……",es:"Cada uno elige un lugar; el equipo nombra 5 cosas."},
+{t:"tiao",u:9,zh:"改错！",q:["这里的熊猫占全国总数的二十百分之。","除了大熊猫以外，这里也还有很多动物。","我看了到很多鸟。","这里的风景美极。"],sol:["……占全国总数的百分之二十。","除了大熊猫以外，这里还有很多动物。","我看到了很多鸟。","这里的风景美极了。"],es:"Corregid las frases."},
+{t:"tiao",u:9,zh:"说什么？",q:["你想知道行程。","你想知道还要走多久。","你想一个人去看看。","你想买当地的东西。"],sol:["行程是怎么安排的？","还有多远？","可以自由活动吗？","有什么特产？"],es:"Preguntas al guía (p. 106)."},
+{t:"ji",u:9,zh:"下大雨了，今天不能去九寨沟。",act:"后退一格",es:"Lluvia: hoy no se puede ir. Retrocede 1.",fx:{move:-1}},
+{t:"ji",u:9,zh:"你看到了大熊猫！",act:"前进两格",es:"¡Has visto un panda! Avanza 2.",fx:{move:2}},
+
+// ================= U10 她长什么样子？ =================
+{t:"shuo",u:10,zh:"描写你的一个朋友或者家人。",q:["个子？","头发？","眼睛？"],use:"长 · 个子 · 身材 · 中等",es:"Describe físicamente a alguien cercano."},
+{t:"shuo",u:10,zh:"你小时候长什么样子？现在呢？",q:["小时候……","现在……","哪儿变了？"],use:"胖 / 瘦 · 长 / 短 · 更",es:"Cómo eras de pequeño/a y cómo eres ahora."},
+{t:"shuo",u:10,zh:"你长得像谁？",q:["像爸爸还是像妈妈？","哪儿像？","性格也像吗？"],use:"长得很像 · 一点儿也不像",es:"¿A quién te pareces?"},
+{t:"shuo",u:10,zh:"你觉得外表重要吗？",q:["为什么？","人不可貌相？","什么最重要？"],use:"重要 · 而且 · 最",es:"¿Importa el aspecto físico?"},
+{t:"shuo",u:10,zh:"最近你有什么事就要发生了？",q:["什么事就要……了？","你准备好了吗？","你开心吗？"],use:"(就)要……了",es:"Algo que está a punto de pasar."},
+{t:"wen",u:10,zh:"问一个同学：你最好的朋友长什么样子？",q:["个子？","头发？","眼睛？"],use:"然后告诉大家",es:"Pregunta y luego describe a esa persona."},
+{t:"wen",u:10,zh:"问一个同学三个问题，都用“……不……”或者“……没……”。",q:["喜不喜欢……？","去没去过……？","是不是……？"],use:"正反问句",es:"Preguntas afirmativo-negativas."},
+{t:"wen",u:10,zh:"问一个同学：今天下课以后你去哪儿做什么？",q:["去哪儿？","坐什么去？","去做什么？"],use:"连动句：去……做…… · 坐……去……",es:"Planes con verbos en serie."},
+{t:"wen",u:10,zh:"问一个同学：你的生日是什么时候？",q:["快到了吗？","怎么过？","想要什么？"],use:"就要……了",es:"Pregunta por su cumpleaños."},
+{t:"wen",u:10,zh:"问一个同学：你喜欢什么运动？",q:["喜欢哪个球队？","穿什么颜色的球衣？","常常踢球吗？"],use:"球衣 · 球鞋 · 运动裤",es:"Pregunta por el deporte."},
+{t:"yan",u:10,zh:"A 去机场接 B 的朋友，可是不认识他 / 她。",q:["A：他长什么样子？","B：个子……，头发……","B：他穿着……，戴着……"],use:"长 · 个子 · 穿着 · 戴着",es:"Describir a alguien para reconocerlo."},
+{t:"yan",u:10,zh:"在商场，A 的孩子不见了。B 在那里工作。",q:["B：她几岁？","B：长什么样子？","B：穿着什么衣服？"],use:"头发 · 个子 · 穿着",es:"Buscar a un niño perdido."},
+{t:"yan",u:10,zh:"A 认识了一个新朋友，B 很好奇。",q:["B：你的新朋友长什么样子？","B：她漂亮不漂亮？","B：她有没有男朋友？"],use:"正反问句 · 金色 · 苗条",es:"Cotilleo, como en el diálogo de la unidad."},
+{t:"yan",u:10,zh:"A 请 B 一起去咖啡店见朋友。",q:["A：我去咖啡店跟……见面，你去不去？","B：坐什么去？","A：走路五分钟就到了。"],use:"连动句 · ……不……？",es:"Proponer un plan con verbos en serie."},
+{t:"yan",u:10,zh:"A 和 B 很久没见了。",q:["好久不见！你变了！","你更……了。","你一点儿也没变！"],use:"更 · 胖 / 瘦 · 久",es:"Reencuentro de viejos amigos."},
+{t:"cai",u:10,zh:"头发",no:["头上","黑","长"],es:"pelo"},
+{t:"cai",u:10,zh:"眼睛",no:["看","脸","两个"],es:"ojos"},
+{t:"cai",u:10,zh:"胡子",no:["男人","脸上","剃须刀"],es:"barba"},
+{t:"cai",u:10,zh:"个子",no:["高","矮","人"],es:"estatura"},
+{t:"cai",u:10,zh:"苗条",no:["瘦","好看","身材"],es:"esbelto/a"},
+{t:"cai",u:10,zh:"鼻子",no:["脸","中间","香"],es:"nariz"},
+{t:"cai",u:10,zh:"耳朵",no:["听","两个","头"],es:"orejas"},
+{t:"cai",u:10,zh:"球鞋",no:["运动","穿","脚"],es:"zapatillas"},
+{t:"cai",u:10,zh:"袜子",no:["脚","穿","鞋"],es:"calcetines"},
+{t:"cai",u:10,zh:"留学生",no:["外国","学习","学生"],es:"estudiante internacional"},
+{t:"tiao",u:10,zh:"用“……不……”或者“……没……”问。",q:["你喜欢吃辣的吗？","你看了那个电影吗？","他是你的表弟吗？","这条裙子好看吗？"],sol:["你喜不喜欢吃辣的？","你看没看那个电影？","他是不是你的表弟？","这条裙子好看不好看？"],es:"Transformad en preguntas afirmativo-negativas."},
+{t:"tiao",u:10,zh:"猜一猜：他 / 她是谁？",q:["一个人描写班里的一个同学，不说名字。","全队猜。"],use:"长 · 个子 · 头发 · 穿着 · 戴着",es:"Describid a alguien de la clase; los demás adivinan."},
+{t:"tiao",u:10,zh:"就要……了！",q:["火车五分钟以后开。","下个月是我的生日。","天黑了，云很多。","明天考试。"],sol:["火车就要开了。","我的生日就要到了。","要下雨了。","就要考试了。"],es:"Reformulad con (就)要……了."},
+{t:"tiao",u:10,zh:"改错！",q:["她头发是很长。","你去不去学校吗？","我就要回国。","他比我很高。"],sol:["她的头发很长。","你去不去学校？","我就要回国了。","他比我高。"],es:"Corregid las frases."},
+{t:"tiao",u:10,zh:"说什么？",q:["你的朋友和他爸爸长得一样。","两个人长得完全不一样。","一个人很好看，可是很坏。","你朋友的男朋友很高、很帅。"],sol:["他长得很像他爸爸。","你俩一点儿也不像。","人不可貌相。","他好帅 / 好高！"],es:"Expresiones sobre el aspecto físico (p. 116)."},
+{t:"ji",u:10,zh:"成都就要到了！",act:"前进两格",es:"¡Ya casi llegas! Avanza 2.",fx:{move:2}},
+{t:"ji",u:10,zh:"你的球鞋找不到了！",act:"下一轮你们停一次。",es:"No encuentras las zapatillas. Pierdes el próximo turno.",fx:{skip:true}},
+
+// ================= U11 我觉得不舒服 =================
+{t:"shuo",u:11,zh:"说说你上次生病。",q:["哪儿不舒服？","你看医生了吗？","病了几天？"],use:"发烧 · 头疼 · 感冒 · V了 + 时间",es:"La última vez que estuviste enfermo/a."},
+{t:"shuo",u:11,zh:"你的生活健康吗？",q:["吃得怎么样？","做运动吗？","每天睡几个小时？"],use:"多 / 少 + V · 应该",es:"¿Llevas una vida sana?"},
+{t:"shuo",u:11,zh:"给想健康生活的人一些建议。",q:["应该多……","少……","每天最少……"],use:"多 / 少 + V · 按时 · 定时定量",es:"Consejos para una vida sana."},
+{t:"shuo",u:11,zh:"你每天做什么，做多长时间？",q:["工作 / 学习……","运动……","看手机……"],use:"V + 了 + 时间 · V……V了……",es:"Cuánto tiempo dedicas a cada cosa."},
+{t:"shuo",u:11,zh:"感冒的时候你怎么做？",q:["吃药吗？","喝什么？","去医院吗？"],use:"着凉 · 休息 · 药",es:"Qué haces cuando te resfrías."},
+{t:"wen",u:11,zh:"问一个同学：你最近生过病吗？",q:["什么病？","怎么治的？","多长时间好的？"],use:"然后告诉大家",es:"Pregunta por su última enfermedad."},
+{t:"wen",u:11,zh:"问一个同学：你每天睡几个小时？",q:["几点上床？","睡几个小时？","够不够？"],use:"睡了……个小时 · 够",es:"Pregunta por su sueño."},
+{t:"wen",u:11,zh:"问一个同学：你每天做多长时间运动？",q:["什么运动？","多长时间？","跟谁？"],use:"V + 时间",es:"Pregunta por el ejercicio."},
+{t:"wen",u:11,zh:"问一个同学：你吃得健康吗？",q:["多吃什么？","少吃什么？","每天喝多少水？"],use:"多 / 少 + V",es:"Pregunta por su alimentación."},
+{t:"wen",u:11,zh:"问一个同学：你怕打针吗？",q:["怕不怕？","上次打针是什么时候？","感冒的时候吃药吗？"],use:"打针 · 吃药",es:"Pregunta por inyecciones y medicinas."},
+{t:"yan",u:11,zh:"看医生：A 是医生，B 是病人。",q:["A：你哪儿不舒服？","A：多长时间了？","A：张大嘴，让我看看。"],use:"不舒服 · 检查 · 打针 · 开药",es:"Consulta médica."},
+{t:"yan",u:11,zh:"在药房：A 是护士，告诉 B 怎么吃药。",q:["A：这是感冒药……","A：每天三次，每次两片。","A：饭后服用，吃了以后会想睡觉。"],use:"服用 · 片 · 注意",es:"Explicar cómo tomar un medicamento."},
+{t:"yan",u:11,zh:"B 病了，给老师 / 老板打电话。",q:["B：我今天不能来了……","B：我发烧了……","A：好好休息，早日康复！"],use:"请假 · 早日康复 · 多保重",es:"Avisar de que estás enfermo/a."},
+{t:"yan",u:11,zh:"A 去看生病的 B。",q:["A：你好一点儿了吗？","A：你的气色不太好。","A：多保重！"],use:"Vamos a practicar, p. 126",es:"Visitar a alguien enfermo."},
+{t:"yan",u:11,zh:"A 是医生，给 B 健康建议。B 不想改变。",q:["A：你应该多……","B：可是我……","A：那你最少……"],use:"多 / 少 + V · 最少 · 按时",es:"El médico aconseja; el paciente se resiste; negocian."},
+{t:"cai",u:11,zh:"感冒",no:["病","冬天","咳嗽"],es:"resfriado"},
+{t:"cai",u:11,zh:"发烧",no:["热","病","度"],es:"tener fiebre"},
+{t:"cai",u:11,zh:"医生",no:["医院","病","护士"],es:"médico/a"},
+{t:"cai",u:11,zh:"药",no:["吃","病","医生"],es:"medicina"},
+{t:"cai",u:11,zh:"打针",no:["医生","疼","护士"],es:"poner una inyección"},
+{t:"cai",u:11,zh:"头疼",no:["头","不舒服","疼"],es:"dolor de cabeza"},
+{t:"cai",u:11,zh:"拉肚子",no:["肚子","厕所","不舒服"],es:"tener diarrea"},
+{t:"cai",u:11,zh:"休息",no:["累","睡觉","工作"],es:"descansar"},
+{t:"cai",u:11,zh:"蔬菜",no:["绿","吃","健康"],es:"verdura"},
+{t:"cai",u:11,zh:"喉咙",no:["说话","疼","嘴"],es:"garganta"},
+{t:"tiao",u:11,zh:"用“地”说。",q:["认真 / 学习汉语","高兴 / 说","安静 / 坐着","快快乐乐 / 生活"],sol:["她认真地学习汉语。","他高兴地说：“……”","孩子们安静地坐着。","我们快快乐乐地生活。"],es:"Formad frases con 地."},
+{t:"tiao",u:11,zh:"给他建议！每人说一句。",q:["他每天吃快餐。","他不做运动。","他每天只睡五个小时。"],use:"你应该多…… · 少……",es:"Consejos con 多 / 少 + verbo."},
+{t:"tiao",u:11,zh:"接龙：昨天我……了……",q:["每人说一句。","看书看了半个小时……","做饭做了……"],use:"V + 了 + 时间 · V……V了……",es:"Cadena con la duración de acciones."},
+{t:"tiao",u:11,zh:"改错！",q:["我每天看书一个小时看。","她昨天买东西了两个小时。","你应该吃多水果。","他高兴得回家了。"],sol:["我每天看书看一个小时。","她昨天买东西买了两个小时。","你应该多吃水果。","他高兴地回家了。"],es:"Corregid las frases."},
+{t:"tiao",u:11,zh:"说什么？",q:["朋友看起来不舒服。","朋友的病好了一些。","朋友病了，要回家。","给生病的朋友写卡片。"],sol:["你的气色不太好。","你好一点儿了吗？","多保重！","早日康复！"],es:"Expresiones sobre la salud (p. 126)."},
+{t:"ji",u:11,zh:"你着凉了！",act:"下一轮你们停一次。",es:"Te has resfriado. Pierdes el próximo turno.",fx:{skip:true}},
+{t:"ji",u:11,zh:"你每天做运动，身体很健康！",act:"前进两格",es:"¡Vida sana! Avanza 2.",fx:{move:2}},
+
+// ================= U12 你会喜欢她的！ =================
+{t:"shuo",u:12,zh:"说说你的性格。",q:["你乐观吗？","你有一点儿急脾气吗？","朋友说你是什么样的人？"],use:"性格 · 脾气 · 有(一)点儿",es:"Describe tu personalidad."},
+{t:"shuo",u:12,zh:"说说你最好的朋友的性格。",q:["他 / 她是什么样的人？","你们哪儿一样，哪儿不一样？","你们是怎么认识的？"],use:"关心 · 自信 · 诚实 · 是……的",es:"La personalidad de tu mejor amigo/a."},
+{t:"shuo",u:12,zh:"你相信星座或者属相吗？",q:["你是什么星座？属什么？","你的性格跟它配吗？","为什么相信 / 不相信？"],use:"相信 · 配 · 属相 · 星座",es:"¿Crees en el horóscopo o el zodiaco chino?"},
+{t:"shuo",u:12,zh:"好朋友最重要的三个性格是什么？",q:["为什么？","你自己有吗？","你不喜欢什么样的人？"],use:"最重要 · 聪明 · 诚实 · 大方",es:"Las tres cualidades de un buen amigo."},
+{t:"shuo",u:12,zh:"放假的时候你喜欢做什么？",q:["打工挣钱？","旅行？","在家？"],use:"打工 · 挣钱 · 刺激",es:"Qué haces en vacaciones."},
+{t:"wen",u:12,zh:"问一个同学：你是什么星座的？属什么？",q:["星座？","属相？","你觉得像吗？"],use:"然后告诉大家",es:"Pregunta por su signo."},
+{t:"wen",u:12,zh:"问一个同学：你最喜欢的歌曲是什么？",q:["流行歌曲还是民歌？","会唱吗？","为什么喜欢？"],use:"流行 · 民歌",es:"Pregunta por la música."},
+{t:"wen",u:12,zh:"问一个同学：你有宠物吗？",q:["猫还是狗？","叫什么名字？","它的性格怎么样？"],use:"宠物 · 性格",es:"Pregunta por sus mascotas."},
+{t:"wen",u:12,zh:"问一个同学：你什么时候会生气？",q:["什么时候？","生气的时候做什么？","你的脾气急不急？"],use:"脾气 · 急",es:"Pregunta qué le enfada."},
+{t:"wen",u:12,zh:"用六个疑问词问一个同学，然后介绍他 / 她。",q:["什么 · 谁","哪儿 · 什么时候","为什么 · 怎么"],use:"特殊疑问句",es:"Entrevista con preguntas abiertas."},
+{t:"yan",u:12,zh:"A 想把一个朋友介绍给 B。",q:["A：我想把……介绍给你认识。","B：她长什么样子？性格怎么样？","A：你会喜欢她的！"],use:"把……介绍给 · 会……的 · 性格",es:"Presentar a alguien, como en el diálogo."},
+{t:"yan",u:12,zh:"A 的商店找人打工，B 想打工。",q:["A：你是什么样的人？","A：你有一点儿急脾气吗？","A：你为什么想打工？"],use:"打工 · 耐心 · 认真",es:"Entrevista para un trabajo a tiempo parcial."},
+{t:"yan",u:12,zh:"A 研究星座，猜 B 的星座。",q:["A：让我猜一猜，你是不是……座的？","A：你很乐观……","B：你怎么知道？"],use:"猜 · 星座 · 性格",es:"Adivinar el signo por la personalidad."},
+{t:"yan",u:12,zh:"A 和 B 吵架了，现在说说问题。",q:["你有点儿……","我不是……","我们以后……"],use:"有(一)点儿 · 脾气 · 关心",es:"Resolver un desacuerdo."},
+{t:"yan",u:12,zh:"A 和 B 根据朋友的性格给他选礼物。",q:["她很喜欢刺激的生活……","他比较独立……","我们给他买……"],use:"性格 · 刺激 · 独立",es:"Elegir un regalo según la personalidad."},
+{t:"cai",u:12,zh:"乐观",no:["笑","好的","悲观"],es:"optimista"},
+{t:"cai",u:12,zh:"自信",no:["相信","自己","能"],es:"seguro de sí mismo"},
+{t:"cai",u:12,zh:"脾气",no:["生气","急","性格"],es:"carácter, genio"},
+{t:"cai",u:12,zh:"星座",no:["白羊座","生日","性格"],es:"signo del zodiaco"},
+{t:"cai",u:12,zh:"属相",no:["年","动物","十二"],es:"signo del zodiaco chino"},
+{t:"cai",u:12,zh:"打工",no:["工作","钱","学生"],es:"trabajar a tiempo parcial"},
+{t:"cai",u:12,zh:"歌曲",no:["唱","音乐","流行"],es:"canción"},
+{t:"cai",u:12,zh:"聪明",no:["学习","好","快"],es:"inteligente"},
+{t:"cai",u:12,zh:"诚实",no:["真话","说","假"],es:"honesto"},
+{t:"cai",u:12,zh:"耐心",no:["等","慢","急"],es:"paciente"},
+{t:"tiao",u:12,zh:"有(一)点儿 还是 (一)点儿？",q:["今天____冷。","请说慢____。","这件衣服____贵，有便宜____的吗？","你应该早____起床。"],sol:["有(一)点儿","(一)点儿","有(一)点儿 · (一)点儿","(一)点儿"],es:"Elegid la forma correcta."},
+{t:"tiao",u:12,zh:"的、地 还是 得？",q:["他跳舞跳____很好。","她高兴____说：“太好了！”","这是我____书。","我们慢慢____走吧。"],sol:["得","地","的","地"],es:"Completad con 的, 地 o 得."},
+{t:"tiao",u:12,zh:"采访老师！",q:["全队问老师六个问题。","什么 · 谁 · 哪儿","什么时候 · 为什么 · 怎么"],use:"每个问题用不同的疑问词。",es:"Entrevistad a la profesora con preguntas abiertas."},
+{t:"tiao",u:12,zh:"接龙：……很……，他 / 她总是……",q:["每人说一个人和一个性格。","我妈妈很乐观，她总是……"],use:"性格词 · 总是",es:"Cadena: personalidad + ejemplo."},
+{t:"tiao",u:12,zh:"说什么？",q:["一个人很不容易相处。","大家都很喜欢一个人。","一个人总是想小事情。","你梦想的男朋友。"],sol:["他不好相处。","他很吃香。","他有点儿小心眼儿。","白马王子"],es:"Expresiones sobre la personalidad (p. 136)."},
+{t:"ji",u:12,zh:"你交了一个新朋友！",act:"前进两格",es:"¡Nuevo amigo! Avanza 2.",fx:{move:2}},
+{t:"ji",u:12,zh:"你发脾气了！",act:"后退一格",es:"Has perdido los nervios. Retrocede 1.",fx:{move:-1}}
+);
+
+const TYPES={
+  shuo:{g:"说",name:"说一说",es:"Habla",secs:60,instr:"一个人说一分钟。",color:"var(--c-shuo)"},
+  wen:{g:"问",name:"问一问",es:"Entrevista",secs:90,instr:"问另一个队的一个同学。然后告诉大家：他 / 她说……",color:"var(--c-wen)"},
+  yan:{g:"演",name:"演一演",es:"Role-play",secs:120,instr:"两个人演：A 是你们队的，B 是别的队的。准备三十秒，演两分钟。",color:"var(--c-yan)"},
+  cai:{g:"猜",name:"猜一猜",es:"Adivina",secs:60,instr:"一个人用汉语解释这个词，不能说这个词，也不能说红色的词。你们队猜。",color:"var(--c-cai)"},
+  tiao:{g:"挑",name:"挑战",es:"Reto",secs:60,instr:"全队一起做，一分钟。",color:"var(--c-tiao)"},
+  ji:{g:"机",name:"机会",es:"Sorpresa",secs:0,instr:"",color:"var(--c-ji)"}
+};
+const UNITS={1:"今天真忙！",2:"我喜欢下雪天！",3:"新年好！",4:"我们怎么去呢？",5:"请问您预订房间了吗？",6:"禁止拍照！",7:"川菜又麻又辣",8:"可以便宜一点儿吗？",9:"这里的景色美极了！",10:"她长什么样子？",11:"我觉得不舒服",12:"你会喜欢她的！"};
+const UNITS_ES={1:"Rutinas",2:"Tiempo y ropa",3:"Año Nuevo y casa",4:"Transporte",5:"Hotel",6:"Museos",7:"Comida",8:"Compras",9:"Paisajes",10:"Apariencia",11:"Salud",12:"Personalidad"};
+function unitsLabel(u){return u.length===1?"第"+u[0]+"单元":"U"+u.join(" · U")}
+const TEAM_COLORS=["#c4453a","#1f8a7e","#6a4ea0","#e08e1b","#2f5fa8"];
+const DEFAULT_NAMES=["熊猫队","长城队","饺子队","长江队","茶队"];
+const PATTERN=["shuo","wen","cai","yan","tiao","ji"];
+const CITIES={0:{zh:"北京",es:"Pekín · salida"},16:{zh:"西安",es:"Xi'an · descanso"},31:{zh:"成都",es:"Chengdu · meta"}};
+const LAST=31;
+const SQUARES=[];(()=>{let k=0;for(let i=0;i<=LAST;i++){if(CITIES[i])SQUARES.push({city:true,...CITIES[i]});else{SQUARES.push({t:PATTERN[k%PATTERN.length]});k++;}}})();
+
+let S=null;const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("hyzg-b1",JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem("hyzg-b1"));if(v&&v.teams){if(!v.units)v.units=v.mode==="u1"?[1]:v.mode==="u2"?[2]:[1,2];return v}}catch(e){}return null}
+function newGame(n,names,units){S={units,teams:names.slice(0,n).map((nm,i)=>({name:nm||DEFAULT_NAMES[i],pos:0,skip:false,color:TEAM_COLORS[i]})),cur:0,decks:{},busy:false,over:false};save();render()}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function drawCard(t){const units=S.units;const key=t+"-"+units.join("_");
+  if(!S.decks[key]||!S.decks[key].length){S.decks[key]=shuffle(CARDS.map((c,i)=>i).filter(i=>{const c=CARDS[i];return c.t===t&&(c.u===0||units.includes(c.u))}))}
+  const idx=S.decks[key].pop();save();return CARDS[idx]}
+
+// ---------- render ----------
+function boardPos(i){const cols=8,row=Math.floor(i/cols);let col=i%cols;if(row%2===1)col=cols-1-col;return{row:row+1,col:col+1}}
+function render(){
+  $("modePill").textContent=unitsLabel(S.units);
+  const b=$("board");b.innerHTML="";
+  SQUARES.forEach((sq,i)=>{const d=document.createElement("div");const p=boardPos(i);d.style.gridRow=p.row;d.style.gridColumn=p.col;
+    d.className="sq "+(sq.city?"city":"t-"+sq.t);
+    d.innerHTML=`<span class="n">${i}</span><span class="g">${sq.city?sq.zh:TYPES[sq.t].g}</span><span class="l">${sq.city?sq.es:TYPES[sq.t].es}</span><div class="tokens"></div>`;
+    const tk=d.querySelector(".tokens");S.teams.forEach((t,k)=>{if(t.pos===i){const o=document.createElement("span");o.className="tok"+(k===S.cur&&!S.over?" active":"");o.style.background=t.color;o.textContent=k+1;o.title=t.name;tk.appendChild(o)}});
+    if(S.teams[S.cur]&&S.teams[S.cur].pos===i)d.classList.add("cur");b.appendChild(d)});
+  const tw=$("teams");tw.innerHTML="";
+  S.teams.forEach((t,k)=>{const r=document.createElement("div");r.className="team"+(k===S.cur?" on":"");
+    r.innerHTML=`<span class="dot" style="background:${t.color}">${k+1}</span><span class="nm">${t.name}</span>${t.skip?'<span class="skip">停一次</span>':""}<span class="ps">${t.pos===LAST?"终点":"casilla "+t.pos}</span>`;tw.appendChild(r)});
+  $("curName").textContent=S.over?"—":S.teams[S.cur].name;
+  $("btnRoll").disabled=S.busy||S.over;
+}
+function renderStatic(){
+  const lg=$("legend");lg.innerHTML=Object.entries(TYPES).map(([k,v])=>`<span><i style="background:${v.color}"></i><b class="zh">${v.name}</b> ${v.es}${v.secs?` · ${v.secs<120?v.secs+" s":"2 min"}`:""}</span>`).join("")+`<span><i style="background:var(--navy)"></i>Ciudad: casilla segura</span>`;
+  const dr=$("draw");dr.innerHTML="";["shuo","wen","yan","cai","tiao","ji"].forEach(t=>{const v=TYPES[t];const bt=document.createElement("button");bt.style.background=v.color;bt.innerHTML=`${v.name}<small>${v.es}</small>`;bt.onclick=()=>showCard(drawCard(t),null);dr.appendChild(bt)});
+  setDie(1);
+}
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function setDie(n){const d=$("die");d.innerHTML="";for(let i=0;i<9;i++){const s=document.createElement("span");if(PIPS[n].includes(i))s.className="v";d.appendChild(s)}}
+
+// ---------- sonido ----------
+let AC=null;function beep(f=880,ms=180){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.18,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+ms/1000);o.start();o.stop(AC.currentTime+ms/1000)}catch(e){}}
+
+// ---------- turno ----------
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+async function roll(){
+  if(S.busy||S.over)return;const team=S.teams[S.cur];
+  if(team.skip){team.skip=false;toast(`${team.name}：停一次`,"Este equipo pierde el turno por el viento.");nextTurn();return}
+  S.busy=true;render();const d=$("die");d.classList.remove("roll");void d.offsetWidth;d.classList.add("roll");
+  for(let i=0;i<6;i++){setDie(1+Math.floor(Math.random()*6));await sleep(90)}
+  const n=1+Math.floor(Math.random()*6);setDie(n);beep(660,120);
+  team.prev=team.pos;await walk(team,n);
+  S.busy=false;save();landed(team);
+}
+async function walk(team,n){const dir=Math.sign(n);for(let i=0;i<Math.abs(n);i++){team.pos=Math.min(LAST,Math.max(0,team.pos+dir));render();await sleep(230);if(team.pos===LAST)break}}
+function landed(team){
+  if(team.pos===LAST){S.over=true;save();render();showWin(team);return}
+  const sq=SQUARES[team.pos];
+  if(sq.city){toast(`${sq.zh}站！休息一下。`,"Casilla segura: no hay carta.");nextTurn();return}
+  showCard(drawCard(sq.t),team);
+}
+function nextTurn(){if(S.over)return;S.cur=(S.cur+1)%S.teams.length;save();render()}
+
+// ---------- tarjeta ----------
+let TM=null;
+function stopTimer(){if(TM){clearInterval(TM);TM=null}}
+function showCard(c,team){
+  stopTimer();const v=TYPES[c.t];const ov=$("ov");
+  let body="";
+  if(c.t==="ji"){body=`<p class="c-zh">${c.zh}</p><p class="c-zh" style="color:${v.color}">${c.act}</p><p class="c-es">${c.es}</p>`}
+  else if(c.t==="cai"){body=`<p class="c-instr">${v.instr}</p>
+    <div class="secret"><div id="sec" hidden><div class="word">${c.zh}</div><div class="no">不能说：${c.no.map(x=>`<s>${x}</s>`).join("")}</div></div>
+    <button class="b solid" id="btnPeek">Mostrar la palabra 4 s · 其他人闭上眼睛！</button></div>
+    <details><summary class="c-es">Solo profesorado: ver significado</summary><p class="c-es">${c.es}</p></details>`}
+  else{body=`<p class="c-instr">${v.instr}</p><p class="c-zh">${c.zh}</p>
+    ${c.q?`<ul class="c-q">${c.q.map(x=>`<li>${x}</li>`).join("")}</ul>`:""}
+    ${c.use?`<div class="c-use"><b>Usa</b>${c.use}</div>`:""}
+    ${c.sol?`<details><summary class="c-es">Soluciones</summary><ol class="sol">${c.sol.map(x=>`<li>${x}</li>`).join("")}</ol></details>`:""}
+    <details><summary class="c-es">Ayuda en español</summary><p class="c-es">${c.es}</p></details>`}
+  const isTask=c.t!=="ji"||(c.fx&&c.fx.task);
+  ov.innerHTML=`<div class="card" role="dialog" aria-modal="true">
+    <div class="card-head" style="background:${v.color}"><span class="big">${v.name}</span><span class="sub">${v.es}</span>${team?`<span class="who">${team.name}</span>`:""}</div>
+    <div class="card-body">${body}</div>
+    <div class="tools">
+      ${v.secs?`<span class="timer" id="tmr">${fmt(v.secs)}</span><button class="b" id="tStart">Empezar</button><button class="b" id="tReset">Reiniciar</button>`:""}
+      <span class="sp"></span>
+      ${team?(isTask?`<button class="b ok" id="bOk">✓ 完成了</button><button class="b bad" id="bNo">✗ 没完成</button>`:`<button class="b solid" id="bGo">Aplicar</button>`):`<button class="b solid" id="bClose">Cerrar</button>`}
+    </div><div class="steal" id="steal" hidden></div></div>`;
+  ov.hidden=false;
+  if(v.secs){let left=v.secs;const tm=$("tmr");
+    $("tStart").onclick=()=>{if(TM){stopTimer();$("tStart").textContent="Seguir";return}$("tStart").textContent="Pausa";beep(880,90);
+      TM=setInterval(()=>{left--;tm.textContent=fmt(Math.max(0,left));tm.classList.toggle("low",left<=10);if(left<=0){stopTimer();beep(440,500);$("tStart").textContent="Empezar"}},1000)};
+    $("tReset").onclick=()=>{stopTimer();left=v.secs;tm.textContent=fmt(left);tm.classList.remove("low");$("tStart").textContent="Empezar"}}
+  if($("btnPeek"))$("btnPeek").onclick=()=>{const s=$("sec");s.hidden=false;$("btnPeek").hidden=true;setTimeout(()=>{s.hidden=true;$("btnPeek").hidden=false;$("btnPeek").textContent="Volver a mostrar (4 s)"},4000)};
+  if($("bClose"))$("bClose").onclick=closeCard;
+  if($("bGo"))$("bGo").onclick=()=>applyChance(c,team,true);
+  if($("bOk"))$("bOk").onclick=()=>{if(c.t==="ji")applyChance(c,team,true);else{closeCard();nextTurn()}};
+  if($("bNo"))$("bNo").onclick=()=>{if(c.t==="ji"){applyChance(c,team,false);return}
+    team.pos=team.prev??team.pos;save();render();
+    const others=S.teams.map((t,k)=>({t,k})).filter(o=>o.t!==team);
+    const st=$("steal");st.hidden=false;
+    st.innerHTML=`<span class="c-es">${team.name} vuelve a la casilla ${team.pos}. ¿Otro equipo lo hace bien? (+1 casilla)</span>`+others.map(o=>`<button class="b" data-k="${o.k}">${o.t.name} +1</button>`).join("")+`<button class="b solid" id="bNobody">Nadie · siguiente turno</button>`;
+    $("bOk").disabled=true;$("bNo").disabled=true;
+    st.querySelectorAll("[data-k]").forEach(bt=>bt.onclick=async()=>{closeCard();const tt=S.teams[+bt.dataset.k];await walk(tt,1);save();if(tt.pos===LAST){S.over=true;save();render();showWin(tt);return}nextTurn()});
+    $("bNobody").onclick=()=>{closeCard();nextTurn()}};
+}
+async function applyChance(c,team,ok){
+  closeCard();const fx=c.fx||{};
+  if(fx.skip){team.skip=true;save();nextTurn();return}
+  if(fx.again){save();render();toast("再掷一次！","Tira otra vez.");return}
+  let m=fx.move||0;if(fx.task)m=ok?(fx.ok||0):(fx.fail||0);
+  if(m){await walk(team,m);save();if(team.pos===LAST){S.over=true;save();render();showWin(team);return}}
+  nextTurn();
+}
+function closeCard(){stopTimer();$("ov").hidden=true;$("ov").innerHTML=""}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function toast(zh,es){const ov=$("ov");ov.innerHTML=`<div class="panel win"><p class="zh">${zh}</p><p>${es}</p><button class="b solid" id="tOk">Seguir</button></div>`;ov.hidden=false;$("tOk").onclick=closeCard;$("tOk").focus()}
+function showWin(t){const ov=$("ov");beep(523,150);setTimeout(()=>beep(659,150),160);setTimeout(()=>beep(784,300),320);
+  ov.innerHTML=`<div class="panel win"><p class="zh">到成都了！</p><h2 class="zh" style="font-family:var(--f-zh)">${t.name} 赢了！</h2><p>Para cerrar: cada equipo cuenta a la clase algo que ha dicho un compañero de otro equipo durante la partida (他 / 她说……).</p><button class="b solid" id="wOk">Ver tablero</button></div>`;ov.hidden=false;$("wOk").onclick=closeCard}
+
+// ---------- configuración ----------
+function showSetup(){const ov=$("ov");const cur=S||{units:[1,2],teams:[]};
+  ov.innerHTML=`<div class="panel"><h2>环游中国</h2><p class="lead">Vuelta a China en tren: de Pekín a Chengdu pasando por Xi'an. Cada casilla es una tarea oral.</p>
+  <div class="field"><label>Unidades de Descubre China 2 (puedes marcar varias para repasar)</label><div class="modes">${Object.entries(UNITS).map(([k,zh])=>`<label><input type="checkbox" name="unit" value="${k}" ${cur.units.includes(+k)?"checked":""}><span><b>${k}. ${zh}</b><small>${UNITS_ES[k]}</small></span></label>`).join("")}</div><p class="hint" id="unitErr" hidden style="color:var(--bad)">Marca al menos una unidad.</p></div>
+  <div class="field"><label for="nTeams">Número de equipos</label><select id="nTeams">${[2,3,4,5].map(n=>`<option ${n===(cur.teams.length||4)?"selected":""}>${n}</option>`).join("")}</select></div>
+  <div class="field"><label>Nombres de los equipos</label><div class="names" id="names"></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">${S?`<button class="b" id="sCancel">Volver a la partida</button>`:""}<button class="b solid" id="sGo">开始！ Empezar</button></div></div>`;
+  ov.hidden=false;
+  const paint=()=>{const n=+$("nTeams").value;const nm=$("names");const old=[...nm.querySelectorAll("input")].map(i=>i.value);nm.innerHTML="";for(let i=0;i<n;i++){const inp=document.createElement("input");inp.id="tn"+i;inp.value=old[i]??(cur.teams[i]?cur.teams[i].name:DEFAULT_NAMES[i]);inp.style.borderLeft=`8px solid ${TEAM_COLORS[i]}`;nm.appendChild(inp)}};
+  paint();$("nTeams").onchange=paint;
+  if($("sCancel"))$("sCancel").onclick=closeCard;
+  $("sGo").onclick=()=>{const n=+$("nTeams").value;const names=[...$("names").querySelectorAll("input")].map(i=>i.value.trim());const units=[...ov.querySelectorAll("input[name=unit]:checked")].map(i=>+i.value);if(!units.length){$("unitErr").hidden=false;return}closeCard();newGame(n,names,units)};
+}
+function showGuide(){const ov=$("ov");ov.innerHTML=`<div class="panel">
+<h2>Guía docente</h2><p class="lead">环游中国 · Chino B1 EOI · Descubre China 2, unidades 1–12. Unas 30 cartas por unidad.</p>
+<h4>Objetivo</h4>
+<p>Practicar la expresión y la interacción oral con el vocabulario y la gramática de cada unidad. Todas las casillas obligan a hablar o a interactuar; ninguna se resuelve leyendo.</p>
+<h4>Preparación</h4>
+<ul><li>De 2 a 5 equipos de 3–5 personas. Proyecta la página en la pantalla Smart.</li><li>En «Nueva partida» marcas las unidades. Marca solo la unidad nueva para practicarla, o varias para repasar. Las cartas sorpresa (机会) genéricas salen siempre.</li><li>La partida se guarda en este navegador: si recargas la página, sigue donde estaba.</li></ul>
+<h4>Reglas</h4>
+<ol><li>El equipo tira el dado y avanza. Sale una carta del color de la casilla.</li>
+<li>Pulsa «Empezar» para el temporizador. Si cumple la tarea, pulsa <b>✓ 完成了</b>: se queda donde está. Si no, <b>✗ 没完成</b>: vuelve a la casilla anterior y otro equipo puede intentarlo para avanzar 1.</li>
+<li>Rotación obligatoria: en cada turno habla una persona distinta del equipo.</li>
+<li><b>问一问</b> y <b>演一演</b> se hacen con alguien de otro equipo, así toda la clase interactúa. En 问一问, quien pregunta cuenta después lo que ha oído (他 / 她说……): es una pequeña mediación.</li>
+<li><b>猜一猜</b>: el resto de la clase cierra los ojos 4 segundos mientras quien describe mira la palabra.</li>
+<li>Las ciudades (北京, 西安) son casillas seguras. Gana quien llega a 成都. Si se acaba el tiempo, gana el equipo más avanzado.</li></ol>
+<h4>¿Cuándo es ✓? (criterio rápido)</h4>
+<ul><li>Usa la estructura indicada al menos una vez y de forma comprensible.</li><li>Habla el tiempo marcado o completa las tres preguntas o puntos.</li><li>En parejas: reacciona a lo que dice la otra persona (no son dos monólogos).</li><li>Los errores que no impiden entender no restan; anótalos para la corrección final.</li></ul>
+<h4>Ritmo de grupo</h4>
+<ul><li>Más apoyo: deja abierta la «Ayuda en español» y da 30 s de preparación antes de 说一说.</li><li>Más reto: oculta las preguntas de apoyo (tapa la parte de abajo de la carta) o pide una pregunta de seguimiento a otro equipo.</li></ul>
+<h4>Propuesta de sesión</h4>
+<table class="plan"><tbody>
+<tr><td>15 min</td><td>Calentamiento: 猜一猜 de la unidad anterior con «Sacar carta sin tablero».</td></tr>
+<tr><td>35–45 min</td><td>Partida con la unidad anterior (repaso).</td></tr>
+<tr><td>—</td><td>Trabajo con el libro en la unidad nueva.</td></tr>
+<tr><td>30–40 min</td><td>Partida con la unidad anterior y la nueva marcadas.</td></tr>
+<tr><td>10 min</td><td>Cierre: cada equipo cuenta algo que ha dicho otro compañero (他 / 她说……) y corrección de errores anotados.</td></tr></tbody></table>
+<h4>Contenidos por unidad</h4>
+<div style="overflow-x:auto"><table class="plan"><tbody>
+<tr><td>U1</td><td>Rutinas · 得, tema-comentario, 了, 一……就……, 就 / 才, 让, 一边……一边…… · Dosier U1</td></tr>
+<tr><td>U2</td><td>Tiempo y ropa · 和……一样 / 差不多, 比 / 没有, 要 / 会, 穿 / 戴 / 带, 如果, 虽然 · Dosier U2</td></tr>
+<tr><td>U3</td><td>Casa y Año Nuevo · 正在, 又……又……, 先……然后…… · Expresiones p. 38</td></tr>
+<tr><td>U4</td><td>Transporte y direcciones · 离 / 多远, 从 A 到 B, 以后 / ……的时候 · Aclaraciones p. 48</td></tr>
+<tr><td>U5</td><td>Hotel · 有, 够 / 不够, complementos de resultado, (有)多大 / 长 / 宽 · p. 62</td></tr>
+<tr><td>U6</td><td>Museos e historia · 被, 着, 是……的 · p. 72</td></tr>
+<tr><td>U7</td><td>Comida y recetas · 的 sustantivado, imperativos, 把 · p. 82</td></tr>
+<tr><td>U8</td><td>Compras y correos · verbos duplicados, 越……越……, pasiva nocional · p. 92</td></tr>
+<tr><td>U9</td><td>Paisajes · 到 de resultado, 百分之, 除了……以外，还…… · p. 106</td></tr>
+<tr><td>U10</td><td>Apariencia física · verbos en serie, preguntas 正反, (就)要……了 · p. 116</td></tr>
+<tr><td>U11</td><td>Salud · 地, 多 / 少 + V, duración de la acción · p. 126</td></tr>
+<tr><td>U12</td><td>Personalidad · preguntas abiertas, 有(一)点儿 / (一)点儿, 的 / 地 / 得 · p. 136</td></tr></tbody></table></div>
+<h4>Fuentes y avisos</h4>
+<ul><li>U1 y U2: dosieres de la profesora. U3–U12: vocabulario, «Uso del lenguaje», «Vamos a practicar» y referencias gramaticales (pp. 159–172) del libro.</li><li>Las cartas «说什么？» de cada unidad practican las expresiones de «Vamos a practicar».</li><li>En U1 y U2, las cartas con 借给 / 还给, 门 / 节, frecuencia, 最好 / 不用 o 因为……所以…… vienen de <b>El chino paso a paso 3</b> (apartado P de los dosieres).</li><li>Alguna palabra de apoyo está fuera de la lista de la unidad (p. ej. 请假, 礼物, 冰箱), siempre de nivel A2–B1 y fácil de deducir.</li><li>En cada carta, la ayuda en español está plegada para que el chino sea lo primero.</li></ul>
+<button class="b solid" id="gOk" style="margin-top:12px">Cerrar</button></div>`;ov.hidden=false;$("gOk").onclick=closeCard}
+
+$("btnRoll").onclick=roll;$("btnSetup").onclick=showSetup;$("btnGuide").onclick=showGuide;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("ov").hidden&&!$("ov").querySelector("#bOk,#bGo,#sGo"))closeCard()});
+renderStatic();S=load();if(S){S.busy=false;render()}else{S=null;newGame(4,DEFAULT_NAMES,[1,2]);showSetup()}
+</script>
+
+</body></html>
